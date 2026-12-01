@@ -121,9 +121,41 @@ export interface GuideFAQ {
   answer: string;
 }
 
+export type GuidePageKey = string; // 'cover' | 'chapter1' | 'chapter2' | 'chapter3' | 'chapter4' | custom page id
+
+export type BuiltInGuidePageKey = 'cover' | 'chapter1' | 'chapter2' | 'chapter3' | 'chapter4';
+
+export interface GuideChapterHeading {
+  title: string;
+  subtitle: string;
+}
+
+export type GuideBlockType = 'text' | 'bullets' | 'callout';
+
+export interface GuideContentBlock {
+  id: string;
+  type: GuideBlockType;
+  heading: string;
+  body: string; // paragraph text, or newline-separated bullet items for 'bullets'
+  tone?: 'orange' | 'blue' | 'green' | 'red';
+}
+
+export interface CustomGuidePage {
+  id: string;
+  pageNumberLabel: string; // e.g. '05'
+  eyebrow: string;         // e.g. 'CHAPTER FIVE'
+  title: string;
+  subtitle: string;
+  topBanner?: string;
+  blocks: GuideContentBlock[];
+  image?: GuidePageImage;
+}
+
 export interface UserGuideData {
   guideTitle: string;
   tagline: string;
+  coverOutlineLabel?: string;
+  coverMainLabel?: string;
   audience: string;
   skillLevel: SkillLevel;
   welcomeNote: string;
@@ -132,6 +164,19 @@ export interface UserGuideData {
   stepTips: Record<string, string>;
   faqs: GuideFAQ[];
   supportContact: string;
+  chapters?: {
+    chapter1?: GuideChapterHeading;
+    chapter2?: GuideChapterHeading;
+    chapter3?: GuideChapterHeading;
+    chapter4?: GuideChapterHeading;
+  };
+  extraBlocks?: {
+    chapter1?: GuideContentBlock[];
+    chapter2?: GuideContentBlock[];
+    chapter3?: GuideContentBlock[];
+    chapter4?: GuideContentBlock[];
+  };
+  customPages?: CustomGuidePage[];
   design?: GuideDesignConfig;
   pageImages?: {
     cover?: GuidePageImage;

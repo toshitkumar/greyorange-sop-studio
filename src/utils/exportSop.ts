@@ -1,4 +1,4 @@
-import { ExecutionLog, GuidePageImage, SOPDocument, UserGuideData } from '@/types/sop';
+import { ExecutionLog, GuideContentBlock, GuidePageImage, SOPDocument, UserGuideData } from '@/types/sop';
 import { PPE_CATALOG } from '@/data/sopTemplates';
 import { getAssetUrl } from '@/utils/assetPath';
 import { getVerifiedAttribution } from '@/utils/attributionGuard';
@@ -460,6 +460,70 @@ export function buildStandaloneUserGuideHtml(
     ? `<img src="${logoDataUrl}" alt="GreyOrange" style="height:36px; width:auto; display:block;" />`
     : `<div style="font-size:22px; font-weight:800;"><span style="color:${design.greyColor};">Grey</span><span style="color:${design.accentColor};">Orange</span></div>`;
 
+  const customPages = guide.customPages || [];
+
+  const renderBlocksHtml = (blocks?: GuideContentBlock[]): string => {
+    if (!blocks || blocks.length === 0) return '';
+    return blocks
+      .map((blk) => {
+        if (blk.type === 'callout') {
+          const border =
+            blk.tone === 'red'
+              ? '#DC2626'
+              : blk.tone === 'green'
+              ? '#16A34A'
+              : blk.tone === 'blue'
+              ? design.deepBlueColor
+              : design.accentColor;
+          return `<div style="background:#F8FAFC; border:1px solid #E2E8F0; border-left:4px solid ${border}; padding:10px 12px; margin-top:10px;">
+            <div style="font-size:${sz(10.5, headF)}; font-weight:800; color:${design.headingColor}; text-transform:uppercase; margin-bottom:3px;">${escapeHtml(blk.heading)}</div>
+            <div style="font-size:${sz(10, bodyF)}; color:${design.bodyColor}; line-height:1.45;">${escapeHtml(blk.body).replace(/\n/g, '<br/>')}</div>
+          </div>`;
+        }
+        if (blk.type === 'bullets') {
+          const lis = blk.body
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean)
+            .map((l) => `<li style="margin-bottom:3px;">${escapeHtml(l)}</li>`)
+            .join('');
+          return `<div style="background:#F8FAFC; border:1px solid #E2E8F0; border-top:3px solid ${design.deepBlueColor}; padding:10px 12px; margin-top:10px;">
+            <div style="font-size:${sz(10.5, headF)}; font-weight:800; color:${design.headingColor}; text-transform:uppercase; margin-bottom:5px;">${escapeHtml(blk.heading)}</div>
+            <ul style="margin:0 0 0 16px; padding:0; font-size:${sz(10, bodyF)}; color:${design.bodyColor};">${lis}</ul>
+          </div>`;
+        }
+        return `<div style="margin-top:10px;">
+          <div style="font-size:${sz(10.5, headF)}; font-weight:800; color:${design.headingColor}; text-transform:uppercase; margin-bottom:3px;">${escapeHtml(blk.heading)}</div>
+          <div style="font-size:${sz(10.5, bodyF)}; color:${design.bodyColor}; line-height:1.5;">${escapeHtml(blk.body).replace(/\n/g, '<br/>')}</div>
+        </div>`;
+      })
+      .join('');
+  };
+
+  const customPagesHtml = customPages
+    .map((cp, idx) => {
+      const isLast = idx === customPages.length - 1;
+      return `
+      <table style="border:1px solid #CBD5E1; margin-bottom:14px; ${!isLast ? 'page-break-after:always; break-after:page;' : ''}">
+        <tr>
+          <td style="width:30%; background:${design.deepBlueColor}; color:#FFFFFF; padding:18px; vertical-align:top;">
+            <div style="font-size:${sz(44, headF)}; font-weight:900; color:${design.accentColor}; line-height:1;">${escapeHtml(cp.pageNumberLabel || String(5 + idx).padStart(2, '0'))}</div>
+            <div style="font-size:9px; font-family:monospace; color:${design.accentColor}; margin-top:14px; letter-spacing:1.5px;">${escapeHtml(cp.eyebrow)}</div>
+            <div style="font-size:${sz(18, headF)}; font-weight:800; margin-top:4px; line-height:1.2;">${escapeHtml(cp.title)}</div>
+            <div style="font-size:${sz(10, bodyF)}; color:#CBD5E1; margin-top:8px;">${escapeHtml(cp.subtitle)}</div>
+          </td>
+          <td style="width:70%; padding:0; vertical-align:top;">
+            ${cp.topBanner ? `<div style="background:${design.accentColor}; color:#FFFFFF; padding:8px 16px; font-size:${sz(9.5, bodyF)}; font-weight:800; letter-spacing:1px;">${escapeHtml(cp.topBanner)}</div>` : ''}
+            <div style="padding:16px;">
+              ${renderGuidePageImgHtml(cp.image, design.accentColor)}
+              ${renderBlocksHtml(cp.blocks)}
+            </div>
+          </td>
+        </tr>
+      </table>`;
+    })
+    .join('');
+
   const ppeChips = sop.requiredPPE
     .map((id) => {
       const p = PPE_CATALOG[id];
@@ -547,8 +611,8 @@ export function buildStandaloneUserGuideHtml(
         ${logoHtml}
         <div style="display:inline-block; margin-top:6px; padding:2px 7px; background:#FFF7ED; border:1px solid #FDBA74; border-left:3px solid ${design.accentColor}; font-size:9px; font-weight:800; color:${design.deepBlueColor};">&#9670; ${attribution}</div>
         <div style="margin-top:18px; font-size:${sz(10, bodyF)}; font-weight:800; letter-spacing:2px; color:${design.greyColor}; text-transform:uppercase;">${escapeHtml(sop.robotCategory)}</div>
-        <div style="font-size:${sz(38, titleF)}; font-weight:900; color:${design.accentColor}; line-height:1; margin-top:4px;">OPERATOR</div>
-        <div style="font-size:${sz(36, titleF)}; font-weight:900; color:${design.titleColor}; line-height:1.05;">User Guide</div>
+        <div style="font-size:${sz(38, titleF)}; font-weight:900; color:${design.accentColor}; line-height:1; margin-top:4px; text-transform:uppercase;">${escapeHtml(guide.coverOutlineLabel || 'OPERATOR')}</div>
+        <div style="font-size:${sz(36, titleF)}; font-weight:900; color:${design.titleColor}; line-height:1.05;">${escapeHtml(guide.coverMainLabel || 'User Guide')}</div>
         <div style="font-size:${sz(16, titleF)}; font-weight:800; color:${design.titleColor}; margin-top:10px;">${escapeHtml(guide.guideTitle)}</div>
         <div style="font-size:${sz(11, bodyF)}; color:${design.bodyColor}; margin-top:4px;">${escapeHtml(guide.tagline)}</div>
         ${renderGuidePageImgHtml(imgs.cover, design.accentColor)}
@@ -567,6 +631,7 @@ export function buildStandaloneUserGuideHtml(
             <td style="width:33%;"><strong>Safety Class:</strong> ${escapeHtml(sop.classification)}</td>
           </tr>
         </table>
+        <div style="padding:0 12px 12px 12px;">${renderBlocksHtml(guide.extraBlocks?.chapter2)}</div>
       </td>
     </tr>
   </table>
@@ -576,7 +641,7 @@ export function buildStandaloneUserGuideHtml(
     <tr>
       <td style="width:30%; background:${design.deepBlueColor}; color:#FFFFFF; padding:18px; vertical-align:top;">
         <div style="font-size:${sz(44, headF)}; font-weight:900; color:${design.accentColor}; line-height:1;">01</div>
-        <div style="font-size:${sz(18, headF)}; font-weight:800; margin-top:14px; line-height:1.2;">Guide Overview &amp; Preparation</div>
+        <div style="font-size:${sz(18, headF)}; font-weight:800; margin-top:14px; line-height:1.2;">${escapeHtml(guide.chapters?.chapter1?.title || 'Guide Overview & Preparation')}</div>
       </td>
       <td style="width:2%; background:${design.accentColor};"></td>
       <td style="width:68%; padding:0; vertical-align:top;">
@@ -587,6 +652,7 @@ export function buildStandaloneUserGuideHtml(
             ${sop.prerequisites.map((p) => `<li style="margin-bottom:3px;"><strong style="color:${design.headingColor};">${escapeHtml(p.item)}:</strong> ${escapeHtml(p.spec)}</li>`).join('')}
           </ul>
           ${renderGuidePageImgHtml(imgs.chapter1, design.accentColor)}
+          ${renderBlocksHtml(guide.extraBlocks?.chapter1)}
         </div>
         <div style="background:${design.accentColor}; color:#FFFFFF; padding:10px 16px;">
           <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; margin-bottom:6px;">Mandatory PPE Required</div>
@@ -601,7 +667,7 @@ export function buildStandaloneUserGuideHtml(
     <tr>
       <td style="width:30%; background:${design.deepBlueColor}; color:#FFFFFF; padding:18px; vertical-align:top;">
         <div style="font-size:${sz(44, headF)}; font-weight:900; color:${design.accentColor}; line-height:1;">02</div>
-        <div style="font-size:${sz(18, headF)}; font-weight:800; margin-top:14px; line-height:1.2;">Safety &amp; Golden Rules</div>
+        <div style="font-size:${sz(18, headF)}; font-weight:800; margin-top:14px; line-height:1.2;">${escapeHtml(guide.chapters?.chapter2?.title || 'Safety & Golden Rules')}</div>
       </td>
       <td style="width:70%; padding:0; vertical-align:top;">
         <div style="background:${design.accentColor}; color:#FFFFFF; padding:10px 16px; font-size:${sz(10, bodyF)};">
@@ -620,6 +686,7 @@ export function buildStandaloneUserGuideHtml(
             </td>
           </tr>
         </table>
+        <div style="padding:0 12px 12px 12px;">${renderBlocksHtml(guide.extraBlocks?.chapter2)}</div>
       </td>
     </tr>
   </table>
@@ -629,28 +696,32 @@ export function buildStandaloneUserGuideHtml(
     <tr>
       <td colspan="2" style="background:${design.deepBlueColor}; color:#FFFFFF; padding:12px 16px;">
         <span style="font-size:${sz(22, headF)}; font-weight:900; color:${design.accentColor}; margin-right:10px;">03</span>
-        <strong style="font-size:${sz(15, headF)};">Step-by-Step Visual Walkthrough</strong>
+        <strong style="font-size:${sz(15, headF)};">${escapeHtml(guide.chapters?.chapter3?.title || 'Step-by-Step Visual Walkthrough')}</strong>
       </td>
     </tr>
     ${imgs.chapter3?.dataUrl ? `<tr><td colspan="2" style="padding:10px; background:#F8FAFC;">${renderGuidePageImgHtml(imgs.chapter3, design.accentColor)}</td></tr>` : ''}
     ${walkthroughHtml}
+    ${guide.extraBlocks?.chapter3?.length ? `<tr><td colspan="2" style="padding:12px;">${renderBlocksHtml(guide.extraBlocks.chapter3)}</td></tr>` : ''}
   </table>
 
   <!-- CHAPTER 04: FAQS & SUPPORT -->
-  <table style="border:1px solid #CBD5E1; margin-bottom:12px;">
+  <table style="border:1px solid #CBD5E1; margin-bottom:14px; ${customPages.length > 0 ? 'page-break-after:always; break-after:page;' : ''}">
     <tr>
       <td style="width:30%; background:${design.deepBlueColor}; color:#FFFFFF; padding:18px; vertical-align:top;">
         <div style="font-size:${sz(44, headF)}; font-weight:900; color:${design.accentColor}; line-height:1;">04</div>
-        <div style="font-size:${sz(18, headF)}; font-weight:800; margin-top:14px; line-height:1.2;">FAQs &amp; Floor Support</div>
+        <div style="font-size:${sz(18, headF)}; font-weight:800; margin-top:14px; line-height:1.2;">${escapeHtml(guide.chapters?.chapter4?.title || 'FAQs & Floor Support')}</div>
         <div style="margin-top:16px; font-size:${sz(10, bodyF)}; color:#CBD5E1;"><strong style="color:${design.accentColor};">Support:</strong><br/>${escapeHtml(guide.supportContact)}</div>
       </td>
       <td style="width:2%; background:${design.accentColor};"></td>
       <td style="width:68%; padding:14px; background:#F8FAFC; vertical-align:top;">
         ${renderGuidePageImgHtml(imgs.chapter4, design.accentColor)}
         ${faqsHtml}
+        ${renderBlocksHtml(guide.extraBlocks?.chapter4)}
       </td>
     </tr>
   </table>
+
+  ${customPagesHtml}
 
   <div style="margin-top:8px; background:#FFF7ED; border:1px solid #FDBA74; border-left:4px solid ${design.accentColor}; padding:6px 12px; font-size:10px; font-weight:700; color:${design.deepBlueColor};">
     <span style="color:#EA580C;">&#9670;</span> ${attribution} &nbsp;|&nbsp; <span style="color:#64748B; font-weight:600;">PROTECTED ATTRIBUTION SEAL</span>

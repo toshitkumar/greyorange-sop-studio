@@ -526,6 +526,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
               fontScale={fontScale}
               onChangeFontScale={setFontScale}
               onChangeGuide={handleUpdateActiveGuide}
+              onChangeSop={handleUpdateActiveDoc}
             />
           ) : (
             <>

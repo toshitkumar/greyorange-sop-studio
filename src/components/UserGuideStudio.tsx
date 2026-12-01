@@ -1,16 +1,25 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  BuiltInGuidePageKey,
+  CustomGuidePage,
+  GuideBlockType,
+  GuideChapterHeading,
+  GuideContentBlock,
   GuideDesignConfig,
   GuidePageImage,
+  GuidePageKey,
   ImageAlign,
+  PPEItemId,
   PageOrientation,
   PageSizePreset,
   SOPDocument,
+  SOPStep,
   SkillLevel,
   UserGuideData,
 } from '@/types/sop';
+import { PPE_CATALOG } from '@/data/sopTemplates';
 import {
   DEFAULT_GUIDE_DESIGN,
   PAGE_SIZE_DIMENSIONS_MM,
@@ -30,14 +39,24 @@ import {
   ZoomIn,
   ZoomOut,
   BookOpen,
-  Lightbulb,
-  ShieldCheck,
   Type,
   Palette,
   ImagePlus,
   RotateCcw,
   Maximize2,
   X,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  Check,
+  SlidersHorizontal,
+  FilePlus2,
+  AlignLeft,
+  List,
+  AlertCircle,
+  Eye,
+  Edit3,
 } from 'lucide-react';
 
 interface UserGuideStudioProps {
@@ -46,18 +65,100 @@ interface UserGuideStudioProps {
   fontScale: number;
   onChangeFontScale: (scale: number) => void;
   onChangeGuide: (guide: UserGuideData) => void;
+  onChangeSop: (sop: SOPDocument) => void;
 }
 
-type GuideTab = 'overview' | 'style' | 'images' | 'rules' | 'tipsfaqs';
-type PageImageSlot = 'cover' | 'chapter1' | 'chapter2' | 'chapter3' | 'chapter4';
-
-const IMAGE_SLOTS: { key: PageImageSlot; label: string; hint: string }[] = [
-  { key: 'cover', label: 'Page 1 — Cover Hero Image', hint: 'Main robot or product showcase visual' },
-  { key: 'chapter1', label: 'Chapter 01 — Overview & Gear', hint: 'Tools layout, PPE chart, or system overview' },
-  { key: 'chapter2', label: 'Chapter 02 — Safety & Rules', hint: 'Safety perimeter, LiDAR zone, or LOTO visual' },
-  { key: 'chapter3', label: 'Chapter 03 — Walkthrough Banner', hint: 'Top diagram above numbered steps' },
-  { key: 'chapter4', label: 'Chapter 04 — FAQs & Support', hint: 'Diagnostics screen or escalation flowchart' },
+const BUILT_IN_PAGES: {
+  key: BuiltInGuidePageKey;
+  num: string;
+  short: string;
+  full: string;
+  imageHint: string;
+}[] = [
+  {
+    key: 'cover',
+    num: 'P1',
+    short: 'Cover',
+    full: 'Page 1 — Cover Page',
+    imageHint: 'Hero robot or product image on the cover',
+  },
+  {
+    key: 'chapter1',
+    num: 'P2',
+    short: 'Overview',
+    full: 'Page 2 — Ch 01: Overview & Prep',
+    imageHint: 'Tools layout, PPE chart, or system overview image',
+  },
+  {
+    key: 'chapter2',
+    num: 'P3',
+    short: 'Safety',
+    full: 'Page 3 — Ch 02: Safety & Rules',
+    imageHint: 'Safety zone, LiDAR, or LOTO diagram',
+  },
+  {
+    key: 'chapter3',
+    num: 'P4',
+    short: 'Steps',
+    full: 'Page 4 — Ch 03: Step Walkthrough',
+    imageHint: 'Optional banner diagram above numbered steps',
+  },
+  {
+    key: 'chapter4',
+    num: 'P5',
+    short: 'FAQs',
+    full: 'Page 5 — Ch 04: FAQs & Support',
+    imageHint: 'Diagnostics screen or escalation flowchart',
+  },
 ];
+
+const DEFAULT_CHAPTERS: Record<Exclude<BuiltInGuidePageKey, 'cover'>, GuideChapterHeading> = {
+  chapter1: {
+    title: 'Guide Overview & Preparation',
+    subtitle: 'Essential context, required PPE, and staged tools before starting work.',
+  },
+  chapter2: {
+    title: 'Safety & Golden Rules',
+    subtitle: "Non-negotiable Do's, Don'ts, and compliance metrics for safe floor execution.",
+  },
+  chapter3: {
+    title: 'Step-by-Step Visual Walkthrough',
+    subtitle: 'Follow each numbered step in exact sequence. Verify the green check and pro tip before advancing.',
+  },
+  chapter4: {
+    title: 'FAQs & Floor Support',
+    subtitle: 'Rapid answers to the most frequent robot fault alerts, operator questions, and escalation contacts.',
+  },
+};
+
+function createStarterBlock(type: GuideBlockType): GuideContentBlock {
+  const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  if (type === 'bullets') {
+    return {
+      id,
+      type: 'bullets',
+      heading: 'Key Points / Checklist',
+      body: 'First check item\nSecond check item\nThird check item',
+      tone: 'blue',
+    };
+  }
+  if (type === 'callout') {
+    return {
+      id,
+      type: 'callout',
+      heading: 'Important Field Note',
+      body: 'Add critical safety reminder, tolerance spec, or operator tip here.',
+      tone: 'orange',
+    };
+  }
+  return {
+    id,
+    type: 'text',
+    heading: 'Section Title',
+    body: 'Write your manual guide content, operating notes, or instructions here.',
+    tone: 'blue',
+  };
+}
 
 export default function UserGuideStudio({
   sop,
@@ -65,22 +166,149 @@ export default function UserGuideStudio({
   fontScale,
   onChangeFontScale,
   onChangeGuide,
+  onChangeSop,
 }: UserGuideStudioProps) {
-  const [activeTab, setActiveTab] = useState<GuideTab>('overview');
+  const [selectedPage, setSelectedPage] = useState<GuidePageKey>('cover');
+  const [showStylePanel, setShowStylePanel] = useState<boolean>(false);
+  const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit');
+  const [expandedStepId, setExpandedStepId] = useState<string | null>(sop.steps[0]?.id || null);
   const [zoom, setZoom] = useState<number>(68);
+  const previewContainerRef = useRef<HTMLDivElement>(null);
 
   const design = resolveGuideDesign(guide.design);
   const dims = getResolvedPageDimensions(design);
   const pageImages = guide.pageImages || {};
+  const customPages = guide.customPages || [];
 
-  // Auto-fit preview zoom cleanly whenever paper width changes (A4 -> A3 -> A5 -> Custom)
+  const allPages = [
+    ...BUILT_IN_PAGES.map((p) => ({
+      key: p.key as GuidePageKey,
+      num: p.num,
+      short: p.short,
+      full: p.full,
+      isCustom: false as const,
+    })),
+    ...customPages.map((cp, idx) => ({
+      key: cp.id as GuidePageKey,
+      num: `P${6 + idx}`,
+      short: cp.title.trim() ? cp.title.slice(0, 12) : `Custom ${idx + 1}`,
+      full: `Page ${6 + idx} — ${cp.title || `Custom Page ${idx + 1}`}`,
+      isCustom: true as const,
+    })),
+  ];
+
+  // Auto-fit preview zoom whenever paper width changes (A4 -> A3 -> A5 -> Custom)
   useEffect(() => {
     const ideal = Math.min(82, Math.max(42, Math.round((210 / dims.widthMm) * 68)));
     setZoom(ideal);
   }, [dims.widthMm]);
 
-  const update = <K extends keyof UserGuideData>(key: K, val: UserGuideData[K]) => {
+  const scrollPreviewToPage = (page: GuidePageKey) => {
+    const el = previewContainerRef.current?.querySelector(`#guide-page-${page}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleSelectPage = (page: GuidePageKey, scroll = true) => {
+    setSelectedPage(page);
+    setShowStylePanel(false);
+    if (scroll) {
+      setTimeout(() => scrollPreviewToPage(page), 50);
+    }
+  };
+
+  const updateGuide = <K extends keyof UserGuideData>(key: K, val: UserGuideData[K]) => {
     onChangeGuide({ ...guide, [key]: val });
+  };
+
+  const updateSop = <K extends keyof SOPDocument>(key: K, val: SOPDocument[K]) => {
+    onChangeSop({
+      ...sop,
+      [key]: val,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const getChapterHeading = (key: Exclude<BuiltInGuidePageKey, 'cover'>): GuideChapterHeading => ({
+    title: guide.chapters?.[key]?.title ?? DEFAULT_CHAPTERS[key].title,
+    subtitle: guide.chapters?.[key]?.subtitle ?? DEFAULT_CHAPTERS[key].subtitle,
+  });
+
+  const updateChapterHeading = (
+    key: Exclude<BuiltInGuidePageKey, 'cover'>,
+    patch: Partial<GuideChapterHeading>
+  ) => {
+    const current = getChapterHeading(key);
+    updateGuide('chapters', {
+      ...(guide.chapters || {}),
+      [key]: { ...current, ...patch },
+    });
+  };
+
+  const getExtraBlocks = (key: Exclude<BuiltInGuidePageKey, 'cover'>): GuideContentBlock[] =>
+    guide.extraBlocks?.[key] || [];
+
+  const updateExtraBlocks = (
+    key: Exclude<BuiltInGuidePageKey, 'cover'>,
+    blocks: GuideContentBlock[]
+  ) => {
+    updateGuide('extraBlocks', {
+      ...(guide.extraBlocks || {}),
+      [key]: blocks,
+    });
+  };
+
+  const handleAddCustomPage = () => {
+    const nextNum = 5 + customPages.length;
+    const newPage: CustomGuidePage = {
+      id: `custom-${Date.now()}`,
+      pageNumberLabel: String(nextNum).padStart(2, '0'),
+      eyebrow: `CHAPTER ${String(nextNum).padStart(2, '0')}`,
+      title: `Custom Guide Page ${nextNum}`,
+      subtitle: 'Add custom instructions, checklists, notes, or diagrams for operators.',
+      topBanner: `${sop.docNumber} • CUSTOM SECTION`,
+      blocks: [createStarterBlock('text'), createStarterBlock('bullets')],
+    };
+    const nextPages = [...customPages, newPage];
+    updateGuide('customPages', nextPages);
+    setSelectedPage(newPage.id);
+    setShowStylePanel(false);
+    setTimeout(() => scrollPreviewToPage(newPage.id), 90);
+  };
+
+  const activeCustomPage = customPages.find((cp) => cp.id === selectedPage);
+
+  const updateCustomPage = (pageId: string, patch: Partial<CustomGuidePage>) => {
+    updateGuide(
+      'customPages',
+      customPages.map((cp) => (cp.id === pageId ? { ...cp, ...patch } : cp))
+    );
+  };
+
+  const deleteCustomPage = (pageId: string) => {
+    const remaining = customPages.filter((cp) => cp.id !== pageId);
+    updateGuide('customPages', remaining);
+    setSelectedPage('chapter4');
+  };
+
+  const handleCustomPageImageUpload = (pageId: string, file: File) => {
+    const page = customPages.find((cp) => cp.id === pageId);
+    if (!page) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      const existing = page.image;
+      updateCustomPage(pageId, {
+        image: {
+          dataUrl,
+          caption: existing?.caption || file.name.replace(/\.[^.]+$/, ''),
+          align: existing?.align || 'center',
+          maxHeightMm: existing?.maxHeightMm || 55,
+        },
+      });
+    };
+    reader.readAsDataURL(file);
   };
 
   const updateDesign = <K extends keyof GuideDesignConfig>(key: K, val: GuideDesignConfig[K]) => {
@@ -93,7 +321,7 @@ export default function UserGuideStudio({
     });
   };
 
-  const handlePageImageUpload = (slot: PageImageSlot, file: File) => {
+  const handlePageImageUpload = (slot: BuiltInGuidePageKey, file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = String(reader.result || '');
@@ -104,7 +332,7 @@ export default function UserGuideStudio({
         align: existing?.align || 'center',
         maxHeightMm: existing?.maxHeightMm || 52,
       };
-      update('pageImages', {
+      updateGuide('pageImages', {
         ...pageImages,
         [slot]: nextImg,
       });
@@ -112,19 +340,39 @@ export default function UserGuideStudio({
     reader.readAsDataURL(file);
   };
 
-  const updatePageImageMeta = (slot: PageImageSlot, patch: Partial<GuidePageImage>) => {
+  const updatePageImageMeta = (slot: BuiltInGuidePageKey, patch: Partial<GuidePageImage>) => {
     const existing = pageImages[slot];
     if (!existing) return;
-    update('pageImages', {
+    updateGuide('pageImages', {
       ...pageImages,
       [slot]: { ...existing, ...patch },
     });
   };
 
-  const removePageImage = (slot: PageImageSlot) => {
+  const removePageImage = (slot: BuiltInGuidePageKey) => {
     const next = { ...pageImages };
     delete next[slot];
-    update('pageImages', next);
+    updateGuide('pageImages', next);
+  };
+
+  const handleStepImageUpload = (stepId: string, file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      updateSop(
+        'steps',
+        sop.steps.map((s) =>
+          s.id === stepId
+            ? {
+                ...s,
+                imageDataUrl: dataUrl,
+                imageCaption: s.imageCaption || file.name.replace(/\.[^.]+$/, ''),
+              }
+            : s
+        )
+      );
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleAutoRegenerate = () => {
@@ -133,152 +381,482 @@ export default function UserGuideStudio({
       ...fresh,
       design,
       pageImages,
+      chapters: guide.chapters,
+      extraBlocks: guide.extraBlocks,
+      customPages: guide.customPages,
+      coverOutlineLabel: guide.coverOutlineLabel,
+      coverMainLabel: guide.coverMainLabel,
     });
   };
+
+  const togglePPE = (id: PPEItemId) => {
+    const exists = sop.requiredPPE.includes(id);
+    const next = exists ? sop.requiredPPE.filter((p) => p !== id) : [...sop.requiredPPE, id];
+    updateSop('requiredPPE', next);
+  };
+
+  const updateStepField = <K extends keyof SOPStep>(stepId: string, field: K, value: SOPStep[K]) => {
+    updateSop(
+      'steps',
+      sop.steps.map((s) => (s.id === stepId ? { ...s, [field]: value } : s))
+    );
+  };
+
+  const addStep = () => {
+    const newStep: SOPStep = {
+      id: `step-${Date.now()}`,
+      phase: 'Phase: Floor Execution',
+      title: 'New Operator Step',
+      instruction: 'Describe the exact action clearly for the floor operator.',
+      criticality: 'standard',
+      expectedOutcome: 'Confirm visual or telemetry status before proceeding.',
+      duration: '2 mins',
+      verificationRequired: true,
+    };
+    updateSop('steps', [...sop.steps, newStep]);
+    setExpandedStepId(newStep.id);
+  };
+
+  const deleteStep = (stepId: string) => {
+    if (sop.steps.length <= 1) return;
+    updateSop(
+      'steps',
+      sop.steps.filter((s) => s.id !== stepId)
+    );
+  };
+
+  const currentIdx = allPages.findIndex((p) => p.key === selectedPage);
+  const currentMeta = allPages[currentIdx] || allPages[0];
 
   const inputClass =
     'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-[#14181F] focus:border-[#FF8400] focus:outline-none focus:ring-2 focus:ring-[#FF8400]/20';
   const labelClass =
     'block text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1';
 
+  const renderPageImageCard = (
+    img: GuidePageImage | undefined,
+    hint: string,
+    onUpload: (file: File) => void,
+    onMeta: (patch: Partial<GuidePageImage>) => void,
+    onRemove: () => void
+  ) => (
+    <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/80 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#14181F] flex items-center gap-1.5">
+            <ImagePlus className="w-3.5 h-3.5 text-[#FF8400]" />
+            Image on This Page
+          </div>
+          <div className="text-[10px] text-slate-500">{hint}</div>
+        </div>
+        <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#16263E] hover:bg-[#FF8400] text-white text-[10.5px] font-semibold cursor-pointer transition-colors shrink-0">
+          <ImagePlus className="w-3.5 h-3.5" />
+          {img ? 'Replace' : 'Add Image'}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) onUpload(f);
+              e.target.value = '';
+            }}
+          />
+        </label>
+      </div>
+
+      {img && (
+        <div className="bg-white border border-slate-200 rounded-md p-2.5 space-y-2">
+          <div className="flex items-start gap-2.5">
+            <img
+              src={img.dataUrl}
+              alt={img.caption}
+              className="h-12 w-16 object-cover rounded border border-slate-200 shrink-0"
+            />
+            <input
+              type="text"
+              value={img.caption}
+              onChange={(e) => onMeta({ caption: e.target.value })}
+              placeholder="Image caption..."
+              className={inputClass}
+            />
+            <button
+              type="button"
+              onClick={onRemove}
+              className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
+              title="Remove image"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-12 gap-2 items-center">
+            <div className="col-span-7 flex items-center gap-1">
+              <span className="text-[10px] font-bold text-slate-500 mr-0.5">Align:</span>
+              {(['left', 'center', 'right', 'full'] as ImageAlign[]).map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => onMeta({ align: a })}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold capitalize cursor-pointer ${
+                    img.align === a
+                      ? 'bg-[#FF8400] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {a}
+                </button>
+              ))}
+            </div>
+            <div className="col-span-5 flex items-center gap-1.5">
+              <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                {img.maxHeightMm}mm
+              </span>
+              <input
+                type="range"
+                min={25}
+                max={110}
+                step={5}
+                value={img.maxHeightMm}
+                onChange={(e) => onMeta({ maxHeightMm: Number(e.target.value) })}
+                className="w-full accent-[#FF8400] cursor-pointer"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  // Reusable Manual Content Blocks Editor (used on Custom Pages AND as extra blocks on P2..P5)
+  const renderBlocksEditor = (
+    title: string,
+    blocks: GuideContentBlock[],
+    onChangeBlocks: (next: GuideContentBlock[]) => void
+  ) => (
+    <div className="space-y-2.5 pt-2 border-t border-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className={`${labelClass} mb-0`}>{title}</label>
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onChangeBlocks([...blocks, createStarterBlock('text')])}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#16263E] hover:bg-[#FF8400] text-white text-[10.5px] font-semibold cursor-pointer transition-colors"
+          >
+            <AlignLeft className="w-3 h-3" /> + Text
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeBlocks([...blocks, createStarterBlock('bullets')])}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#16263E] hover:bg-[#FF8400] text-white text-[10.5px] font-semibold cursor-pointer transition-colors"
+          >
+            <List className="w-3 h-3" /> + List
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeBlocks([...blocks, createStarterBlock('callout')])}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#FF8400] hover:bg-[#E06D00] text-white text-[10.5px] font-semibold cursor-pointer transition-colors"
+          >
+            <AlertCircle className="w-3 h-3" /> + Note Box
+          </button>
+        </div>
+      </div>
+
+      {blocks.length === 0 && (
+        <div className="text-[11px] text-slate-400 italic bg-slate-50 border border-dashed border-slate-300 rounded-md p-2.5 text-center">
+          Use + Text, + List, or + Note Box above to add manual content to this page.
+        </div>
+      )}
+
+      {blocks.map((blk, idx) => (
+        <div
+          key={blk.id}
+          className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/80 space-y-2"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[9.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-[#16263E] text-[#FF8400]">
+                {blk.type === 'bullets' ? 'Checklist' : blk.type === 'callout' ? 'Note Box' : 'Text'}
+              </span>
+              {blk.type === 'callout' && (
+                <select
+                  value={blk.tone || 'orange'}
+                  onChange={(e) =>
+                    onChangeBlocks(
+                      blocks.map((b) =>
+                        b.id === blk.id
+                          ? { ...b, tone: e.target.value as GuideContentBlock['tone'] }
+                          : b
+                      )
+                    )
+                  }
+                  className="text-[10px] font-semibold rounded border border-slate-300 bg-white px-1.5 py-0.5 text-slate-700"
+                >
+                  <option value="orange">Orange Highlight</option>
+                  <option value="blue">Deep Blue Info</option>
+                  <option value="green">Green Verified</option>
+                  <option value="red">Red Warning</option>
+                </select>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1">
+              {idx > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const copy = [...blocks];
+                    [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+                    onChangeBlocks(copy);
+                  }}
+                  className="p-1 text-slate-400 hover:text-[#14181F] cursor-pointer"
+                  title="Move Up"
+                >
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {idx < blocks.length - 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const copy = [...blocks];
+                    [copy[idx], copy[idx + 1]] = [copy[idx + 1], copy[idx]];
+                    onChangeBlocks(copy);
+                  }}
+                  className="p-1 text-slate-400 hover:text-[#14181F] cursor-pointer"
+                  title="Move Down"
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onChangeBlocks(blocks.filter((b) => b.id !== blk.id))}
+                className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
+                title="Delete Block"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <input
+            type="text"
+            value={blk.heading}
+            onChange={(e) =>
+              onChangeBlocks(
+                blocks.map((b) => (b.id === blk.id ? { ...b, heading: e.target.value } : b))
+              )
+            }
+            placeholder="Block heading..."
+            className={`${inputClass} font-semibold`}
+          />
+          <textarea
+            rows={blk.type === 'bullets' ? 3 : 3}
+            value={blk.body}
+            onChange={(e) =>
+              onChangeBlocks(
+                blocks.map((b) => (b.id === blk.id ? { ...b, body: e.target.value } : b))
+              )
+            }
+            placeholder={
+              blk.type === 'bullets'
+                ? 'One bullet point per line...'
+                : 'Write manual content here...'
+            }
+            className={inputClass}
+          />
+        </div>
+      ))}
+    </div>
+  );
+
   return (
-    <div className="flex-1 flex overflow-hidden h-full">
-      {/* Left: User Guide Customizer */}
-      <div className="w-full lg:w-[45%] xl:w-[43%] bg-white border-r border-slate-200 flex flex-col h-full overflow-hidden">
-        {/* Top Action Strip */}
-        <div className="px-4 py-3 bg-[#14181F] text-white flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div>
+    <div className="flex-1 flex flex-col lg:flex-row overflow-hidden h-full">
+      {/* Mobile Edit vs Preview Switcher (< lg screens) */}
+      <div className="flex lg:hidden bg-[#1B212B] text-white px-3 py-1.5 gap-2 border-b border-slate-700 shrink-0">
+        <button
+          type="button"
+          onClick={() => setMobilePane('edit')}
+          className={`flex-1 py-1.5 rounded text-xs font-bold flex items-center justify-center gap-1.5 ${
+            mobilePane === 'edit' ? 'bg-[#FF8400] text-white' : 'bg-slate-800 text-slate-300'
+          }`}
+        >
+          <Edit3 className="w-3.5 h-3.5" /> Edit Pages ({allPages.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('preview')}
+          className={`flex-1 py-1.5 rounded text-xs font-bold flex items-center justify-center gap-1.5 ${
+            mobilePane === 'preview' ? 'bg-[#FF8400] text-white' : 'bg-slate-800 text-slate-300'
+          }`}
+        >
+          <Eye className="w-3.5 h-3.5" /> Live Preview
+        </button>
+      </div>
+
+      {/* ========================================================= */}
+      {/* LEFT PANEL: SIMPLE PAGE-BY-PAGE USER GUIDE EDITOR */}
+      {/* ========================================================= */}
+      <div
+        className={`${
+          mobilePane === 'edit' ? 'flex' : 'hidden lg:flex'
+        } w-full lg:w-[45%] xl:w-[43%] bg-white border-r border-slate-200 flex-col h-full overflow-hidden`}
+      >
+        {/* Top Header */}
+        <div className="px-4 py-2.5 bg-[#14181F] text-white flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
             <div className="text-xs font-extrabold flex items-center gap-1.5">
               <BookOpen className="w-4 h-4 text-[#FF8400]" />
-              User Guide Builder
+              User Guide Editor ({allPages.length} Pages)
             </div>
-            <div className="text-[10px] text-slate-400 font-mono">
+            <div className="text-[10px] text-slate-400 font-mono truncate">
               {sop.docNumber} • {design.pageSize} ({dims.widthMm}×{dims.heightMm}mm)
             </div>
           </div>
 
-          <button
-            onClick={handleAutoRegenerate}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#FF8400] hover:bg-[#E06D00] text-white text-[11px] font-bold transition-colors cursor-pointer"
-            title="Auto-sync text, rules, step tips & FAQs from the current SOP (preserves your layout & images)"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Auto-Sync from SOP
-          </button>
-        </div>
-
-        {/* Sub-Tabs */}
-        <div className="flex overflow-x-auto border-b border-slate-200 bg-slate-50 px-2 pt-2 gap-1 shrink-0">
-          {(
-            [
-              { id: 'overview', label: 'Cover', icon: <BookOpen className="w-3.5 h-3.5" /> },
-              { id: 'style', label: 'Page & Style', icon: <Palette className="w-3.5 h-3.5" /> },
-              { id: 'images', label: 'Page Images', icon: <ImagePlus className="w-3.5 h-3.5" /> },
-              { id: 'rules', label: "Do/Don't", icon: <ShieldCheck className="w-3.5 h-3.5" /> },
-              { id: 'tipsfaqs', label: 'Tips & FAQs', icon: <Lightbulb className="w-3.5 h-3.5" /> },
-            ] as const
-          ).map((t) => (
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id)}
-              className={`flex items-center gap-1.5 px-2.5 py-2 text-[11px] font-semibold rounded-t-md border-b-2 whitespace-nowrap cursor-pointer ${
-                activeTab === t.id
-                  ? 'border-[#FF8400] bg-white text-[#14181F]'
-                  : 'border-transparent text-slate-500 hover:text-[#14181F]'
+              type="button"
+              onClick={() => setShowStylePanel((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer border ${
+                showStylePanel
+                  ? 'bg-[#FF8400] text-white border-[#FF8400]'
+                  : 'bg-[#1F2630] hover:bg-slate-700 text-slate-200 border-slate-700'
               }`}
+              title="Change Paper Size (A4/A3/Custom), Text Sizes & Colors"
             >
-              <span className={activeTab === t.id ? 'text-[#FF8400]' : 'text-slate-400'}>
-                {t.icon}
-              </span>
-              {t.label}
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              Size &amp; Colors
             </button>
-          ))}
+
+            <button
+              type="button"
+              onClick={handleAutoRegenerate}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-[#FF8400] text-slate-200 hover:text-white text-[11px] font-semibold transition-colors cursor-pointer border border-slate-700"
+              title="Auto-sync text, rules & FAQs from SOP (keeps custom pages & images)"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Sync SOP
+            </button>
+          </div>
         </div>
 
-        {/* Scrollable Tab Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {/* ======================================================= */}
-          {/* TAB 1: COVER & INTRO */}
-          {/* ======================================================= */}
-          {activeTab === 'overview' && (
-            <>
-              <div>
-                <label className={labelClass}>User Guide Title</label>
-                <input
-                  type="text"
-                  value={guide.guideTitle}
-                  onChange={(e) => update('guideTitle', e.target.value)}
-                  className={`${inputClass} font-semibold`}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Tagline / Subtitle</label>
-                <input
-                  type="text"
-                  value={guide.tagline}
-                  onChange={(e) => update('tagline', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className={labelClass}>Operator Skill Level</label>
-                  <select
-                    value={guide.skillLevel}
-                    onChange={(e) => update('skillLevel', e.target.value as SkillLevel)}
-                    className={inputClass}
-                  >
-                    <option value="L1 — New Operator / Beginner">
-                      L1 — New Operator / Beginner
-                    </option>
-                    <option value="L2 — Certified Technician">L2 — Certified Technician</option>
-                    <option value="L3 — Field Service Engineer">
-                      L3 — Field Service Engineer
-                    </option>
-                  </select>
-                </div>
-                <div>
-                  <label className={labelClass}>Target Audience</label>
-                  <input
-                    type="text"
-                    value={guide.audience}
-                    onChange={(e) => update('audience', e.target.value)}
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className={labelClass}>Friendly Welcome / Purpose Note</label>
-                <textarea
-                  rows={4}
-                  value={guide.welcomeNote}
-                  onChange={(e) => update('welcomeNote', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>Floor Support / Help Desk Contact</label>
-                <input
-                  type="text"
-                  value={guide.supportContact}
-                  onChange={(e) => update('supportContact', e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-            </>
-          )}
+        {/* ======================================================= */}
+        {/* STEP 1: SELECT OR ADD A PAGE */}
+        {/* ======================================================= */}
+        <div className="px-3 py-2.5 bg-slate-100 border-b border-slate-200 shrink-0 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+              Select Page to Edit (or click page in preview)
+            </span>
+            <button
+              type="button"
+              onClick={handleAddCustomPage}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FF8400] hover:bg-[#E06D00] text-white text-[10.5px] font-extrabold shadow-xs transition-colors cursor-pointer shrink-0"
+              title="Add a new manual custom page to this User Guide"
+            >
+              <FilePlus2 className="w-3.5 h-3.5" />
+              + Add Page
+            </button>
+          </div>
 
-          {/* ======================================================= */}
-          {/* TAB 2: PAGE SIZE, ALIGNMENT, TYPOGRAPHY SIZES & COLORS */}
-          {/* ======================================================= */}
-          {activeTab === 'style' && (
-            <div className="space-y-5">
-              {/* Paper Size & Orientation */}
+          <div className="flex flex-wrap gap-1.5">
+            {allPages.map((p) => {
+              const isSelected = !showStylePanel && selectedPage === p.key;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => handleSelectPage(p.key)}
+                  className={`flex items-center gap-1.5 py-1.5 px-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#16263E] text-white border-[#FF8400] ring-2 ring-[#FF8400]/30 shadow-sm'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-[#FF8400] hover:bg-orange-50/40'
+                  }`}
+                >
+                  <span
+                    className={`font-mono text-[10px] font-black ${
+                      isSelected ? 'text-[#FF8400]' : 'text-slate-400'
+                    }`}
+                  >
+                    {p.num}
+                  </span>
+                  <span className="text-[11px] font-bold leading-tight truncate max-w-[90px]">
+                    {p.short}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Active Page Banner + Prev/Next */}
+        {!showStylePanel ? (
+          <div className="px-4 py-2 bg-orange-50/70 border-b border-orange-200/80 flex items-center justify-between gap-2 shrink-0">
+            <div className="text-xs font-extrabold text-[#16263E] truncate">
+              {currentMeta.full}
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              {activeCustomPage && (
+                <button
+                  type="button"
+                  onClick={() => deleteCustomPage(activeCustomPage.id)}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-[10px] font-bold cursor-pointer mr-1"
+                  title="Delete this custom page"
+                >
+                  <Trash2 className="w-3 h-3" /> Delete Page
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={currentIdx <= 0}
+                onClick={() => currentIdx > 0 && handleSelectPage(allPages[currentIdx - 1].key)}
+                className="p-1 rounded bg-white border border-slate-200 text-slate-600 hover:border-[#FF8400] disabled:opacity-40 cursor-pointer"
+                title="Previous Page"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={currentIdx >= allPages.length - 1}
+                onClick={() =>
+                  currentIdx < allPages.length - 1 && handleSelectPage(allPages[currentIdx + 1].key)
+                }
+                className="p-1 rounded bg-white border border-slate-200 text-slate-600 hover:border-[#FF8400] disabled:opacity-40 cursor-pointer"
+                title="Next Page"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="px-4 py-2 bg-[#16263E] text-white flex items-center justify-between gap-2 shrink-0">
+            <div className="text-xs font-bold flex items-center gap-1.5">
+              <Palette className="w-3.5 h-3.5 text-[#FF8400]" />
+              Page Size, Font Sizes &amp; Colors
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowStylePanel(false)}
+              className="text-[10.5px] font-bold px-2.5 py-1 rounded bg-white/15 hover:bg-[#FF8400] text-white cursor-pointer"
+            >
+              ← Back to {currentMeta.num}
+            </button>
+          </div>
+        )}
+
+        {/* ======================================================= */}
+        {/* STEP 2: EDIT FIELDS FOR SELECTED PAGE */}
+        {/* ======================================================= */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {/* ---------------- SIZE & COLORS PANEL ---------------- */}
+          {showStylePanel && (
+            <div className="space-y-4">
               <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-extrabold uppercase tracking-wider text-[#14181F] flex items-center gap-1.5">
                     <Maximize2 className="w-3.5 h-3.5 text-[#FF8400]" />
-                    Page Size &amp; Real-Time Alignment
+                    Paper Size &amp; Orientation
                   </div>
                   <span className="font-mono text-[10px] font-bold text-[#FF8400]">
                     {dims.widthMm} × {dims.heightMm} mm
@@ -287,7 +865,7 @@ export default function UserGuideStudio({
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                   <div className="sm:col-span-7">
-                    <label className={labelClass}>Paper Size Preset</label>
+                    <label className={labelClass}>Paper Size</label>
                     <select
                       value={design.pageSize}
                       onChange={(e) => {
@@ -372,32 +950,24 @@ export default function UserGuideStudio({
                     </div>
                   </div>
                 )}
-
-                <p className="text-[10.5px] text-slate-500 leading-snug">
-                  Editorial layout spacing, columns, spines, and typography auto-align proportionally for {design.pageSize} ({dims.widthMm}×{dims.heightMm}mm) in Live Preview, PDF &amp; Word.
-                </p>
               </div>
 
-              {/* Granular Typography Sizes */}
               <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-3">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-[#14181F] flex items-center gap-1.5">
                   <Type className="w-3.5 h-3.5 text-[#FF8400]" />
-                  Title, Heading &amp; Body Text Sizes
+                  Title, Heading &amp; Body Font Sizes
                 </div>
-
                 {(
                   [
                     { key: 'titleSizePct', label: 'Cover & Main Title Size' },
-                    { key: 'headingSizePct', label: 'Chapter & Section Headings Size' },
-                    { key: 'bodySizePct', label: 'Body & Paragraph Text Size' },
+                    { key: 'headingSizePct', label: 'Chapter & Section Headings' },
+                    { key: 'bodySizePct', label: 'Body & Paragraph Text' },
                   ] as const
                 ).map((item) => (
                   <div key={item.key} className="space-y-1">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-semibold text-slate-700">{item.label}</span>
-                      <span className="font-mono font-bold text-[#FF8400]">
-                        {design[item.key]}%
-                      </span>
+                      <span className="font-mono font-bold text-[#FF8400]">{design[item.key]}%</span>
                     </div>
                     <input
                       type="range"
@@ -412,31 +982,30 @@ export default function UserGuideStudio({
                 ))}
               </div>
 
-              {/* Granular Colors */}
               <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-extrabold uppercase tracking-wider text-[#14181F] flex items-center gap-1.5">
                     <Palette className="w-3.5 h-3.5 text-[#FF8400]" />
-                    Text &amp; Theme Colors
+                    Theme &amp; Text Colors
                   </div>
                   <button
                     type="button"
-                    onClick={() => update('design', { ...DEFAULT_GUIDE_DESIGN })}
+                    onClick={() => updateGuide('design', { ...DEFAULT_GUIDE_DESIGN })}
                     className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-500 hover:text-[#FF8400] cursor-pointer"
                   >
-                    <RotateCcw className="w-3 h-3" /> Reset Defaults
+                    <RotateCcw className="w-3 h-3" /> Reset
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {(
                     [
                       { key: 'accentColor', label: 'Accent Orange' },
-                      { key: 'deepBlueColor', label: 'Deep Blue Spine' },
+                      { key: 'deepBlueColor', label: 'Deep Blue' },
                       { key: 'greyColor', label: 'Steel Grey' },
                       { key: 'titleColor', label: 'Title Color' },
                       { key: 'headingColor', label: 'Heading Color' },
-                      { key: 'bodyColor', label: 'Body Text Color' },
+                      { key: 'bodyColor', label: 'Body Color' },
                     ] as const
                   ).map((c) => (
                     <label
@@ -464,130 +1033,322 @@ export default function UserGuideStudio({
             </div>
           )}
 
-          {/* ======================================================= */}
-          {/* TAB 3: PAGE IMAGES (UPLOAD & ALIGN ON EVERY PAGE) */}
-          {/* ======================================================= */}
-          {activeTab === 'images' && (
-            <div className="space-y-3">
-              <p className="text-[11px] text-slate-500">
-                Upload robot diagrams, floor maps, or safety photos onto any User Guide page. Images auto-embed into Live Preview, PDF, Word &amp; HTML exports.
-              </p>
+          {/* ---------------- PAGE 1: COVER PAGE ---------------- */}
+          {!showStylePanel && selectedPage === 'cover' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelClass}>Cover Top Word (Outline)</label>
+                  <input
+                    type="text"
+                    value={guide.coverOutlineLabel ?? 'Operator'}
+                    onChange={(e) => updateGuide('coverOutlineLabel', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Cover Main Word (Bold)</label>
+                  <input
+                    type="text"
+                    value={guide.coverMainLabel ?? 'User Guide'}
+                    onChange={(e) => updateGuide('coverMainLabel', e.target.value)}
+                    className={`${inputClass} font-bold`}
+                  />
+                </div>
+              </div>
 
-              {IMAGE_SLOTS.map((slot) => {
-                const img = pageImages[slot.key];
-                return (
-                  <div
-                    key={slot.key}
-                    className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5"
+              <div>
+                <label className={labelClass}>User Guide Title</label>
+                <input
+                  type="text"
+                  value={guide.guideTitle}
+                  onChange={(e) => updateGuide('guideTitle', e.target.value)}
+                  className={`${inputClass} font-semibold`}
+                />
+              </div>
+
+              <div>
+                <label className={labelClass}>Tagline / Subtitle</label>
+                <input
+                  type="text"
+                  value={guide.tagline}
+                  onChange={(e) => updateGuide('tagline', e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className={labelClass}>Hardware Platform</label>
+                  <input
+                    type="text"
+                    value={sop.robotModel}
+                    onChange={(e) => updateSop('robotModel', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Certification / Skill Level</label>
+                  <select
+                    value={guide.skillLevel}
+                    onChange={(e) => updateGuide('skillLevel', e.target.value as SkillLevel)}
+                    className={inputClass}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <div className="text-xs font-bold text-[#14181F]">{slot.label}</div>
-                        <div className="text-[10px] text-slate-500">{slot.hint}</div>
-                      </div>
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#16263E] hover:bg-[#FF8400] text-white text-[10.5px] font-semibold cursor-pointer transition-colors shrink-0">
-                        <ImagePlus className="w-3.5 h-3.5" />
-                        {img ? 'Replace' : 'Add Image'}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) handlePageImageUpload(slot.key, f);
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-                    </div>
+                    <option value="L1 — New Operator / Beginner">
+                      L1 — New Operator / Beginner
+                    </option>
+                    <option value="L2 — Certified Technician">L2 — Certified Technician</option>
+                    <option value="L3 — Field Service Engineer">
+                      L3 — Field Service Engineer
+                    </option>
+                  </select>
+                </div>
+              </div>
 
-                    {img && (
-                      <div className="bg-white border border-slate-200 rounded-md p-2.5 space-y-2">
-                        <div className="flex items-start gap-3">
-                          <img
-                            src={img.dataUrl}
-                            alt={img.caption}
-                            className="h-14 w-20 object-cover rounded border border-slate-200 shrink-0"
-                          />
-                          <div className="flex-1 space-y-1.5">
-                            <input
-                              type="text"
-                              value={img.caption}
-                              onChange={(e) =>
-                                updatePageImageMeta(slot.key, { caption: e.target.value })
-                              }
-                              placeholder="Image caption..."
-                              className={inputClass}
-                            />
-                          </div>
-                          <button
-                            onClick={() => removePageImage(slot.key)}
-                            className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
-                            title="Remove image"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className={labelClass}>Target Audience</label>
+                  <input
+                    type="text"
+                    value={guide.audience}
+                    onChange={(e) => updateGuide('audience', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Estimated Time</label>
+                  <input
+                    type="text"
+                    value={sop.estimatedDuration}
+                    onChange={(e) => updateSop('estimatedDuration', e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
 
-                        <div className="grid grid-cols-12 gap-2 items-center pt-1">
-                          <div className="col-span-7 flex items-center gap-1">
-                            <span className="text-[10px] font-bold text-slate-500 mr-1">
-                              Align:
-                            </span>
-                            {(['left', 'center', 'right', 'full'] as ImageAlign[]).map((a) => (
-                              <button
-                                key={a}
-                                type="button"
-                                onClick={() => updatePageImageMeta(slot.key, { align: a })}
-                                className={`px-2 py-0.5 rounded text-[10px] font-semibold capitalize cursor-pointer ${
-                                  img.align === a
-                                    ? 'bg-[#FF8400] text-white'
-                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                }`}
-                              >
-                                {a}
-                              </button>
-                            ))}
-                          </div>
-                          <div className="col-span-5 flex items-center gap-1.5">
-                            <span className="text-[10px] font-mono text-slate-500 shrink-0">
-                              {img.maxHeightMm}mm
-                            </span>
-                            <input
-                              type="range"
-                              min={25}
-                              max={110}
-                              step={5}
-                              value={img.maxHeightMm}
-                              onChange={(e) =>
-                                updatePageImageMeta(slot.key, {
-                                  maxHeightMm: Number(e.target.value),
-                                })
-                              }
-                              className="w-full accent-[#FF8400] cursor-pointer"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              {renderPageImageCard(
+                pageImages.cover,
+                BUILT_IN_PAGES[0].imageHint,
+                (f) => handlePageImageUpload('cover', f),
+                (patch) => updatePageImageMeta('cover', patch),
+                () => removePageImage('cover')
+              )}
             </div>
           )}
 
-          {/* ======================================================= */}
-          {/* TAB 4: DO'S & DON'TS */}
-          {/* ======================================================= */}
-          {activeTab === 'rules' && (
-            <div className="space-y-5">
-              <div className="space-y-2">
+          {/* ---------------- PAGE 2: CHAPTER 01 ---------------- */}
+          {!showStylePanel && selectedPage === 'chapter1' && (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5">
+                <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#16263E]">
+                  Left Spine Heading (Chapter 01)
+                </div>
+                <div>
+                  <label className={labelClass}>Chapter Title</label>
+                  <input
+                    type="text"
+                    value={getChapterHeading('chapter1').title}
+                    onChange={(e) => updateChapterHeading('chapter1', { title: e.target.value })}
+                    className={`${inputClass} font-semibold`}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Short Subtitle</label>
+                  <input
+                    type="text"
+                    value={getChapterHeading('chapter1').subtitle}
+                    onChange={(e) => updateChapterHeading('chapter1', { subtitle: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className={labelClass}>What This Guide Covers (Overview Note)</label>
+                <textarea
+                  rows={4}
+                  value={guide.welcomeNote}
+                  onChange={(e) => updateGuide('welcomeNote', e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-slate-200">
+                <div className="flex items-center justify-between">
+                  <label className={`${labelClass} mb-0`}>Tools &amp; Prerequisites</label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSop('prerequisites', [
+                        ...sop.prerequisites,
+                        {
+                          id: `pre-${Date.now()}`,
+                          item: 'New Tool / Requirement',
+                          spec: 'Specification or usage detail',
+                        },
+                      ])
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#FF8400] text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" /> Add Tool
+                  </button>
+                </div>
+
+                {sop.prerequisites.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5"
+                  >
+                    <div className="flex gap-2 items-center">
+                      <input
+                        type="text"
+                        value={p.item}
+                        onChange={(e) =>
+                          updateSop(
+                            'prerequisites',
+                            sop.prerequisites.map((x) =>
+                              x.id === p.id ? { ...x, item: e.target.value } : x
+                            )
+                          )
+                        }
+                        placeholder="Tool / Prerequisite name"
+                        className={`${inputClass} font-semibold`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSop(
+                            'prerequisites',
+                            sop.prerequisites.filter((x) => x.id !== p.id)
+                          )
+                        }
+                        className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={p.spec}
+                      onChange={(e) =>
+                        updateSop(
+                          'prerequisites',
+                          sop.prerequisites.map((x) =>
+                            x.id === p.id ? { ...x, spec: e.target.value } : x
+                          )
+                        )
+                      }
+                      placeholder="Specification / details"
+                      className={inputClass}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-slate-200">
+                <label className={`${labelClass} mb-0`}>Mandatory Safety Gear (PPE)</label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    Object.entries(PPE_CATALOG) as [
+                      PPEItemId,
+                      { label: string; shortLabel: string; code: string }
+                    ][]
+                  ).map(([ppeId, ppe]) => {
+                    const active = sop.requiredPPE.includes(ppeId);
+                    return (
+                      <button
+                        key={ppeId}
+                        type="button"
+                        onClick={() => togglePPE(ppeId)}
+                        className={`flex items-center gap-2 px-2.5 py-2 rounded-md border text-left text-[11px] font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#16263E] text-white border-[#FF8400]'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+                        }`}
+                      >
+                        <span
+                          className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${
+                            active ? 'bg-[#FF8400] text-white' : 'bg-slate-100 text-transparent'
+                          }`}
+                        >
+                          <Check className="w-3 h-3" />
+                        </span>
+                        <span className="truncate">{ppe.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {renderPageImageCard(
+                pageImages.chapter1,
+                BUILT_IN_PAGES[1].imageHint,
+                (f) => handlePageImageUpload('chapter1', f),
+                (patch) => updatePageImageMeta('chapter1', patch),
+                () => removePageImage('chapter1')
+              )}
+
+              {renderBlocksEditor(
+                'Extra Manual Content Blocks on Page 2',
+                getExtraBlocks('chapter1'),
+                (next) => updateExtraBlocks('chapter1', next)
+              )}
+            </div>
+          )}
+
+          {/* ---------------- PAGE 3: CHAPTER 02 ---------------- */}
+          {!showStylePanel && selectedPage === 'chapter2' && (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5">
+                <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#16263E]">
+                  Left Spine Heading (Chapter 02)
+                </div>
+                <div>
+                  <label className={labelClass}>Chapter Title</label>
+                  <input
+                    type="text"
+                    value={getChapterHeading('chapter2').title}
+                    onChange={(e) => updateChapterHeading('chapter2', { title: e.target.value })}
+                    className={`${inputClass} font-semibold`}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Short Subtitle</label>
+                  <input
+                    type="text"
+                    value={getChapterHeading('chapter2').subtitle}
+                    onChange={(e) => updateChapterHeading('chapter2', { subtitle: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className={labelClass}>Compliance Standards (one per line)</label>
+                <textarea
+                  rows={3}
+                  value={sop.applicableStandards.join('\n')}
+                  onChange={(e) =>
+                    updateSop(
+                      'applicableStandards',
+                      e.target.value
+                        .split('\n')
+                        .map((s) => s.trim())
+                        .filter(Boolean)
+                    )
+                  }
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-slate-200">
                 <div className="flex items-center justify-between">
                   <label className={`${labelClass} mb-0 text-emerald-700`}>
                     Always Do (Best Practices)
                   </label>
                   <button
-                    onClick={() => update('dos', [...guide.dos, 'New safety best practice.'])}
+                    type="button"
+                    onClick={() => updateGuide('dos', [...guide.dos, 'New safety best practice.'])}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 text-white text-[11px] font-semibold cursor-pointer"
                   >
                     <Plus className="w-3 h-3" /> Add Do
@@ -599,7 +1360,7 @@ export default function UserGuideStudio({
                       type="text"
                       value={d}
                       onChange={(e) =>
-                        update(
+                        updateGuide(
                           'dos',
                           guide.dos.map((item, idx) => (idx === i ? e.target.value : item))
                         )
@@ -607,8 +1368,9 @@ export default function UserGuideStudio({
                       className={inputClass}
                     />
                     <button
+                      type="button"
                       onClick={() =>
-                        update(
+                        updateGuide(
                           'dos',
                           guide.dos.filter((_, idx) => idx !== i)
                         )
@@ -621,14 +1383,15 @@ export default function UserGuideStudio({
                 ))}
               </div>
 
-              <div className="space-y-2 pt-3 border-t border-slate-200">
+              <div className="space-y-2 pt-2 border-t border-slate-200">
                 <div className="flex items-center justify-between">
                   <label className={`${labelClass} mb-0 text-red-700`}>
                     Never Do (Critical Prohibitions)
                   </label>
                   <button
+                    type="button"
                     onClick={() =>
-                      update('donts', [...guide.donts, 'NEVER perform unapproved bypasses.'])
+                      updateGuide('donts', [...guide.donts, 'NEVER perform unapproved bypasses.'])
                     }
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-red-600 text-white text-[11px] font-semibold cursor-pointer"
                   >
@@ -641,7 +1404,7 @@ export default function UserGuideStudio({
                       type="text"
                       value={d}
                       onChange={(e) =>
-                        update(
+                        updateGuide(
                           'donts',
                           guide.donts.map((item, idx) => (idx === i ? e.target.value : item))
                         )
@@ -649,8 +1412,9 @@ export default function UserGuideStudio({
                       className={inputClass}
                     />
                     <button
+                      type="button"
                       onClick={() =>
-                        update(
+                        updateGuide(
                           'donts',
                           guide.donts.filter((_, idx) => idx !== i)
                         )
@@ -662,46 +1426,288 @@ export default function UserGuideStudio({
                   </div>
                 ))}
               </div>
+
+              {renderPageImageCard(
+                pageImages.chapter2,
+                BUILT_IN_PAGES[2].imageHint,
+                (f) => handlePageImageUpload('chapter2', f),
+                (patch) => updatePageImageMeta('chapter2', patch),
+                () => removePageImage('chapter2')
+              )}
+
+              {renderBlocksEditor(
+                'Extra Manual Content Blocks on Page 3',
+                getExtraBlocks('chapter2'),
+                (next) => updateExtraBlocks('chapter2', next)
+              )}
             </div>
           )}
 
-          {/* ======================================================= */}
-          {/* TAB 5: STEP PRO TIPS & FAQS */}
-          {/* ======================================================= */}
-          {activeTab === 'tipsfaqs' && (
-            <div className="space-y-5">
-              <div className="space-y-2.5">
-                <label className={`${labelClass} mb-0`}>Step-by-Step Operator Pro Tips</label>
-                {sop.steps.map((step, idx) => (
-                  <div
-                    key={step.id}
-                    className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5"
-                  >
-                    <div className="text-[11px] font-bold text-[#14181F]">
-                      <span className="font-mono text-[#FF8400] mr-1.5">
-                        STEP {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      {step.title}
-                    </div>
-                    <textarea
-                      rows={2}
-                      value={guide.stepTips[step.id] || ''}
-                      onChange={(e) =>
-                        update('stepTips', { ...guide.stepTips, [step.id]: e.target.value })
-                      }
-                      placeholder="Add an operator pro tip for this step..."
-                      className={inputClass}
-                    />
-                  </div>
-                ))}
+          {/* ---------------- PAGE 4: CHAPTER 03 ---------------- */}
+          {!showStylePanel && selectedPage === 'chapter3' && (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5">
+                <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#16263E]">
+                  Left Spine Heading (Chapter 03)
+                </div>
+                <div>
+                  <label className={labelClass}>Chapter Title</label>
+                  <input
+                    type="text"
+                    value={getChapterHeading('chapter3').title}
+                    onChange={(e) => updateChapterHeading('chapter3', { title: e.target.value })}
+                    className={`${inputClass} font-semibold`}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Short Subtitle</label>
+                  <input
+                    type="text"
+                    value={getChapterHeading('chapter3').subtitle}
+                    onChange={(e) => updateChapterHeading('chapter3', { subtitle: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
               </div>
 
-              <div className="space-y-2.5 pt-3 border-t border-slate-200">
+              {renderPageImageCard(
+                pageImages.chapter3,
+                BUILT_IN_PAGES[3].imageHint,
+                (f) => handlePageImageUpload('chapter3', f),
+                (patch) => updatePageImageMeta('chapter3', patch),
+                () => removePageImage('chapter3')
+              )}
+
+              <div className="space-y-2.5 pt-2 border-t border-slate-200">
                 <div className="flex items-center justify-between">
-                  <label className={`${labelClass} mb-0`}>Quick Operator FAQs</label>
+                  <label className={`${labelClass} mb-0`}>
+                    Walkthrough Steps ({sop.steps.length}) — Click to edit
+                  </label>
                   <button
+                    type="button"
+                    onClick={addStep}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#FF8400] text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Step
+                  </button>
+                </div>
+
+                {sop.steps.map((step, idx) => {
+                  const isOpen = expandedStepId === step.id;
+                  return (
+                    <div
+                      key={step.id}
+                      className={`rounded-lg border transition-colors ${
+                        isOpen
+                          ? 'border-[#FF8400] bg-white shadow-sm'
+                          : 'border-slate-200 bg-slate-50/70'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setExpandedStepId(isOpen ? null : step.id)}
+                        className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-[10.5px] font-black px-1.5 py-0.5 rounded bg-[#FF8400] text-white shrink-0">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className="text-xs font-bold text-[#14181F] truncate">
+                            {step.title}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 text-slate-400">
+                          <span className="text-[10px] font-mono">{step.duration}</span>
+                          {isOpen ? (
+                            <ChevronUp className="w-4 h-4 text-[#FF8400]" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </div>
+                      </button>
+
+                      {isOpen && (
+                        <div className="px-3 pb-3 pt-2 border-t border-slate-200 space-y-2.5">
+                          <div>
+                            <label className={labelClass}>Step Title</label>
+                            <input
+                              type="text"
+                              value={step.title}
+                              onChange={(e) => updateStepField(step.id, 'title', e.target.value)}
+                              className={`${inputClass} font-semibold`}
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2">
+                            <div className="col-span-2">
+                              <label className={labelClass}>Phase Label</label>
+                              <input
+                                type="text"
+                                value={step.phase}
+                                onChange={(e) => updateStepField(step.id, 'phase', e.target.value)}
+                                className={inputClass}
+                              />
+                            </div>
+                            <div>
+                              <label className={labelClass}>Time</label>
+                              <input
+                                type="text"
+                                value={step.duration}
+                                onChange={(e) =>
+                                  updateStepField(step.id, 'duration', e.target.value)
+                                }
+                                className={inputClass}
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className={labelClass}>Step Instructions</label>
+                            <textarea
+                              rows={3}
+                              value={step.instruction}
+                              onChange={(e) =>
+                                updateStepField(step.id, 'instruction', e.target.value)
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+
+                          <div>
+                            <label className={labelClass}>Verified When (Expected Outcome)</label>
+                            <input
+                              type="text"
+                              value={step.expectedOutcome}
+                              onChange={(e) =>
+                                updateStepField(step.id, 'expectedOutcome', e.target.value)
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+
+                          <div>
+                            <label className={labelClass}>Operator Pro Tip</label>
+                            <textarea
+                              rows={2}
+                              value={guide.stepTips[step.id] || ''}
+                              onChange={(e) =>
+                                updateGuide('stepTips', {
+                                  ...guide.stepTips,
+                                  [step.id]: e.target.value,
+                                })
+                              }
+                              placeholder="Helpful tip for operators..."
+                              className={inputClass}
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between pt-1">
+                            <div className="flex items-center gap-2">
+                              <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-semibold cursor-pointer">
+                                <ImagePlus className="w-3.5 h-3.5 text-[#FF8400]" />
+                                {step.imageDataUrl ? 'Replace Step Photo' : 'Add Step Photo'}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    if (f) handleStepImageUpload(step.id, f);
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </label>
+                              {step.imageDataUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => updateStepField(step.id, 'imageDataUrl', undefined)}
+                                  className="text-[10.5px] text-red-600 hover:underline cursor-pointer"
+                                >
+                                  Remove Photo
+                                </button>
+                              )}
+                            </div>
+
+                            {sop.steps.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => deleteStep(step.id)}
+                                className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-red-600 hover:underline cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Delete Step
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {renderBlocksEditor(
+                'Extra Manual Content Blocks on Page 4',
+                getExtraBlocks('chapter3'),
+                (next) => updateExtraBlocks('chapter3', next)
+              )}
+            </div>
+          )}
+
+          {/* ---------------- PAGE 5: CHAPTER 04 ---------------- */}
+          {!showStylePanel && selectedPage === 'chapter4' && (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5">
+                <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#16263E]">
+                  Left Spine Heading (Chapter 04)
+                </div>
+                <div>
+                  <label className={labelClass}>Chapter Title</label>
+                  <input
+                    type="text"
+                    value={getChapterHeading('chapter4').title}
+                    onChange={(e) => updateChapterHeading('chapter4', { title: e.target.value })}
+                    className={`${inputClass} font-semibold`}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Short Subtitle</label>
+                  <input
+                    type="text"
+                    value={getChapterHeading('chapter4').subtitle}
+                    onChange={(e) => updateChapterHeading('chapter4', { subtitle: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className={labelClass}>Floor Support / Help Desk Contact</label>
+                <input
+                  type="text"
+                  value={guide.supportContact}
+                  onChange={(e) => updateGuide('supportContact', e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+
+              {renderPageImageCard(
+                pageImages.chapter4,
+                BUILT_IN_PAGES[4].imageHint,
+                (f) => handlePageImageUpload('chapter4', f),
+                (patch) => updatePageImageMeta('chapter4', patch),
+                () => removePageImage('chapter4')
+              )}
+
+              <div className="space-y-2.5 pt-2 border-t border-slate-200">
+                <div className="flex items-center justify-between">
+                  <label className={`${labelClass} mb-0`}>
+                    Frequently Asked Questions ({guide.faqs.length})
+                  </label>
+                  <button
+                    type="button"
                     onClick={() =>
-                      update('faqs', [
+                      updateGuide('faqs', [
                         ...guide.faqs,
                         {
                           id: `faq-${Date.now()}`,
@@ -715,17 +1721,21 @@ export default function UserGuideStudio({
                     <Plus className="w-3.5 h-3.5" /> Add FAQ
                   </button>
                 </div>
-                {guide.faqs.map((faq) => (
+
+                {guide.faqs.map((faq, idx) => (
                   <div
                     key={faq.id}
                     className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2"
                   >
                     <div className="flex gap-2 items-center">
+                      <span className="font-mono text-[10px] font-black px-1.5 py-0.5 rounded bg-[#16263E] text-[#FF8400] shrink-0">
+                        Q{idx + 1}
+                      </span>
                       <input
                         type="text"
                         value={faq.question}
                         onChange={(e) =>
-                          update(
+                          updateGuide(
                             'faqs',
                             guide.faqs.map((f) =>
                               f.id === faq.id ? { ...f, question: e.target.value } : f
@@ -736,8 +1746,9 @@ export default function UserGuideStudio({
                         placeholder="Question"
                       />
                       <button
+                        type="button"
                         onClick={() =>
-                          update(
+                          updateGuide(
                             'faqs',
                             guide.faqs.filter((f) => f.id !== faq.id)
                           )
@@ -751,7 +1762,7 @@ export default function UserGuideStudio({
                       rows={2}
                       value={faq.answer}
                       onChange={(e) =>
-                        update(
+                        updateGuide(
                           'faqs',
                           guide.faqs.map((f) =>
                             f.id === faq.id ? { ...f, answer: e.target.value } : f
@@ -764,41 +1775,142 @@ export default function UserGuideStudio({
                   </div>
                 ))}
               </div>
+
+              {renderBlocksEditor(
+                'Extra Manual Content Blocks on Page 5',
+                getExtraBlocks('chapter4'),
+                (next) => updateExtraBlocks('chapter4', next)
+              )}
+            </div>
+          )}
+
+          {/* ---------------- CUSTOM USER-ADDED PAGES (P6, P7, ...) ---------------- */}
+          {!showStylePanel && activeCustomPage && (
+            <div className="space-y-4">
+              <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5">
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className={labelClass}>Number</label>
+                    <input
+                      type="text"
+                      value={activeCustomPage.pageNumberLabel}
+                      onChange={(e) =>
+                        updateCustomPage(activeCustomPage.id, { pageNumberLabel: e.target.value })
+                      }
+                      className={`${inputClass} font-mono font-bold`}
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <label className={labelClass}>Eyebrow Label</label>
+                    <input
+                      type="text"
+                      value={activeCustomPage.eyebrow}
+                      onChange={(e) =>
+                        updateCustomPage(activeCustomPage.id, { eyebrow: e.target.value })
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={labelClass}>Page Title</label>
+                  <input
+                    type="text"
+                    value={activeCustomPage.title}
+                    onChange={(e) =>
+                      updateCustomPage(activeCustomPage.id, { title: e.target.value })
+                    }
+                    className={`${inputClass} font-semibold`}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Page Subtitle / Summary</label>
+                  <input
+                    type="text"
+                    value={activeCustomPage.subtitle}
+                    onChange={(e) =>
+                      updateCustomPage(activeCustomPage.id, { subtitle: e.target.value })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Top Orange Strip Text (Optional)</label>
+                  <input
+                    type="text"
+                    value={activeCustomPage.topBanner || ''}
+                    onChange={(e) =>
+                      updateCustomPage(activeCustomPage.id, { topBanner: e.target.value })
+                    }
+                    placeholder="e.g. APPENDIX • QUICK REFERENCE"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              {renderPageImageCard(
+                activeCustomPage.image,
+                'Upload a diagram, table photo, or layout map for this custom page',
+                (f) => handleCustomPageImageUpload(activeCustomPage.id, f),
+                (patch) =>
+                  activeCustomPage.image &&
+                  updateCustomPage(activeCustomPage.id, {
+                    image: { ...activeCustomPage.image, ...patch },
+                  }),
+                () => updateCustomPage(activeCustomPage.id, { image: undefined })
+              )}
+
+              {renderBlocksEditor(
+                `Manual Content on This Page (${activeCustomPage.blocks.length})`,
+                activeCustomPage.blocks,
+                (next) => updateCustomPage(activeCustomPage.id, { blocks: next })
+              )}
             </div>
           )}
         </div>
       </div>
 
-      {/* Right: Live Real-Time Multi-Size User Guide Preview */}
-      <div className="hidden lg:flex lg:w-[55%] xl:w-[57%] flex-col h-full bg-[#DCE2EC] overflow-hidden">
+      {/* ========================================================= */}
+      {/* RIGHT PANEL: LIVE INTERACTIVE PREVIEW (CLICK ANY PAGE TO EDIT) */}
+      {/* ========================================================= */}
+      <div
+        className={`${
+          mobilePane === 'preview' ? 'flex' : 'hidden lg:flex'
+        } w-full lg:w-[55%] xl:w-[57%] flex-col h-full bg-[#DCE2EC] overflow-hidden`}
+      >
         <div className="h-11 bg-[#E6EBF3] border-b border-slate-300 px-3 flex items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex items-center gap-2 text-slate-700 font-semibold text-[11px] truncate">
             <span className="w-2 h-2 rounded-full bg-[#FF8400] shrink-0" />
             <span className="truncate">
-              {design.pageSize} ({dims.widthMm}×{dims.heightMm}mm)
+              {design.pageSize} ({dims.widthMm}×{dims.heightMm}mm) • Editing {currentMeta.num}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {/* Global Font Scale Control */}
             <div
               className="flex items-center gap-1 bg-white border border-slate-300 rounded px-1.5 py-0.5"
-              title="Global Font Scale (works with per-heading sizes in Page & Style)"
+              title="Global Font Scale"
             >
               <Type className="w-3 h-3 text-[#FF8400]" />
               <button
+                type="button"
                 onClick={() => onChangeFontScale(Math.max(80, fontScale - 5))}
                 className="px-1 text-[10.5px] font-bold text-slate-600 hover:text-[#FF8400] cursor-pointer"
               >
                 A-
               </button>
               <button
+                type="button"
                 onClick={() => onChangeFontScale(100)}
                 className="font-mono text-[10px] font-bold text-[#14181F] w-9 text-center hover:text-[#FF8400] cursor-pointer"
               >
                 {fontScale}%
               </button>
               <button
+                type="button"
                 onClick={() => onChangeFontScale(Math.min(135, fontScale + 5))}
                 className="px-1 text-[10.5px] font-bold text-slate-600 hover:text-[#FF8400] cursor-pointer"
               >
@@ -807,6 +1919,7 @@ export default function UserGuideStudio({
             </div>
 
             <button
+              type="button"
               onClick={() => downloadUserGuideAsHTML(sop, guide, fontScale)}
               className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[10.5px] font-semibold cursor-pointer"
               title="Download User Guide HTML"
@@ -815,6 +1928,7 @@ export default function UserGuideStudio({
               HTML
             </button>
             <button
+              type="button"
               onClick={() => downloadUserGuideAsWord(sop, guide, fontScale)}
               className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[10.5px] font-semibold cursor-pointer"
               title="Download User Guide Word (.doc)"
@@ -823,9 +1937,10 @@ export default function UserGuideStudio({
               Word
             </button>
             <button
+              type="button"
               onClick={() => window.print()}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#FF8400] hover:bg-[#E06D00] text-white text-[10.5px] font-bold cursor-pointer"
-              title="Print / Save User Guide as PDF in selected paper size"
+              title="Print / Save User Guide as PDF"
             >
               <Printer className="w-3.5 h-3.5" />
               PDF
@@ -833,6 +1948,7 @@ export default function UserGuideStudio({
 
             <div className="flex items-center gap-1 ml-1 pl-2 border-l border-slate-300">
               <button
+                type="button"
                 onClick={() => setZoom((z) => Math.max(40, z - 10))}
                 className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
               >
@@ -842,6 +1958,7 @@ export default function UserGuideStudio({
                 {zoom}%
               </span>
               <button
+                type="button"
                 onClick={() => setZoom((z) => Math.min(115, z + 10))}
                 className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
               >
@@ -852,7 +1969,7 @@ export default function UserGuideStudio({
         </div>
 
         {/* Dynamic Multi-Size Scaled Preview Viewport */}
-        <div className="flex-1 overflow-auto p-4 sm:p-6">
+        <div ref={previewContainerRef} className="flex-1 overflow-auto p-4 sm:p-6">
           <div className="mx-auto" style={{ width: `calc(${dims.widthMm}mm * ${zoom / 100})` }}>
             <div
               style={{
@@ -861,7 +1978,13 @@ export default function UserGuideStudio({
                 width: `${dims.widthMm}mm`,
               }}
             >
-              <UserGuidePreview sop={sop} guide={guide} fontScale={fontScale} />
+              <UserGuidePreview
+                sop={sop}
+                guide={guide}
+                fontScale={fontScale}
+                activePage={showStylePanel ? undefined : selectedPage}
+                onSelectPage={(p) => handleSelectPage(p, false)}
+              />
             </div>
           </div>
         </div>

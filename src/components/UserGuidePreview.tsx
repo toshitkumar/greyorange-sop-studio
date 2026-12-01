@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { GuidePageImage, SOPDocument, UserGuideData } from '@/types/sop';
+import { GuideContentBlock, GuidePageImage, GuidePageKey, SOPDocument, UserGuideData } from '@/types/sop';
 import { PPE_CATALOG } from '@/data/sopTemplates';
 import { getAssetUrl } from '@/utils/assetPath';
 import { getResolvedPageDimensions, resolveGuideDesign } from '@/utils/userGuideGenerator';
@@ -15,12 +15,15 @@ import {
   ShieldCheck,
   Clock,
   Layers,
+  Edit3,
 } from 'lucide-react';
 
 interface UserGuidePreviewProps {
   sop: SOPDocument;
   guide: UserGuideData;
   fontScale?: number;
+  activePage?: GuidePageKey;
+  onSelectPage?: (page: GuidePageKey) => void;
 }
 
 function PageImageBlock({
@@ -69,10 +72,150 @@ export default function UserGuidePreview({
   sop,
   guide,
   fontScale = 100,
+  activePage,
+  onSelectPage,
 }: UserGuidePreviewProps) {
   const design = resolveGuideDesign(guide.design);
   const dims = getResolvedPageDimensions(design);
   const pageImages = guide.pageImages || {};
+
+  const ch1Title = guide.chapters?.chapter1?.title || 'Guide Overview & Preparation';
+  const ch1Sub =
+    guide.chapters?.chapter1?.subtitle ||
+    'Essential context, required PPE, and staged tools before starting work.';
+  const ch2Title = guide.chapters?.chapter2?.title || 'Safety & Golden Rules';
+  const ch2Sub =
+    guide.chapters?.chapter2?.subtitle ||
+    "Non-negotiable Do's, Don'ts, and compliance metrics for safe floor execution.";
+  const ch3Title = guide.chapters?.chapter3?.title || 'Step-by-Step Visual Walkthrough';
+  const ch3Sub =
+    guide.chapters?.chapter3?.subtitle ||
+    'Follow each numbered step in exact sequence. Verify the green check and pro tip before advancing.';
+  const ch4Title = guide.chapters?.chapter4?.title || 'FAQs & Floor Support';
+  const ch4Sub =
+    guide.chapters?.chapter4?.subtitle ||
+    'Rapid answers to the most frequent robot fault alerts, operator questions, and escalation contacts.';
+
+  const pageInteractiveClass = (key: GuidePageKey) => {
+    if (!onSelectPage) return '';
+    return activePage === key
+      ? 'cursor-pointer ring-4 ring-[#FF8400] ring-offset-2 ring-offset-[#DCE2EC] print:ring-0 print:ring-offset-0'
+      : 'cursor-pointer hover:ring-2 hover:ring-[#FF8400]/60 transition-shadow print:ring-0';
+  };
+
+  const customPages = guide.customPages || [];
+
+  const renderContentBlocks = (blocks?: GuideContentBlock[]) => {
+    if (!blocks || blocks.length === 0) return null;
+    return (
+      <div className="space-y-3 mt-3">
+        {blocks.map((blk) => {
+          const items = blk.body
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean);
+
+          if (blk.type === 'callout') {
+            const toneColors =
+              blk.tone === 'red'
+                ? { border: '#DC2626', bg: '#FEF2F2', title: '#991B1B' }
+                : blk.tone === 'green'
+                ? { border: '#16A34A', bg: '#F0FDF4', title: '#166534' }
+                : blk.tone === 'blue'
+                ? { border: design.deepBlueColor, bg: '#F8FAFC', title: design.deepBlueColor }
+                : { border: design.accentColor, bg: '#FFF7ED', title: design.headingColor };
+            return (
+              <div
+                key={blk.id}
+                className="p-3 rounded-r border border-slate-200 avoid-break"
+                style={{
+                  backgroundColor: toneColors.bg,
+                  borderLeft: `4px solid ${toneColors.border}`,
+                }}
+              >
+                <div
+                  className="font-extrabold uppercase tracking-wider mb-1"
+                  style={{ color: toneColors.title, fontSize: px(10.5, headingFactor) }}
+                >
+                  {blk.heading}
+                </div>
+                <p
+                  className="leading-relaxed whitespace-pre-line"
+                  style={{ color: design.bodyColor, fontSize: px(10, bodyFactor) }}
+                >
+                  {blk.body}
+                </p>
+              </div>
+            );
+          }
+
+          if (blk.type === 'bullets') {
+            return (
+              <div
+                key={blk.id}
+                className="bg-slate-50 border border-slate-200 p-3 rounded avoid-break"
+                style={{ borderTop: `3px solid ${design.deepBlueColor}` }}
+              >
+                <div
+                  className="font-extrabold uppercase tracking-wider mb-1.5"
+                  style={{ color: design.headingColor, fontSize: px(10.5, headingFactor) }}
+                >
+                  {blk.heading}
+                </div>
+                <ul
+                  className="space-y-1 list-disc pl-4 leading-relaxed"
+                  style={{ color: design.bodyColor, fontSize: px(10, bodyFactor) }}
+                >
+                  {items.map((it, idx) => (
+                    <li key={idx}>{it}</li>
+                  ))}
+                </ul>
+              </div>
+            );
+          }
+
+          return (
+            <div key={blk.id} className="avoid-break">
+              <div
+                className="font-extrabold uppercase tracking-wider mb-1"
+                style={{ color: design.headingColor, fontSize: px(10.5, headingFactor) }}
+              >
+                {blk.heading}
+              </div>
+              <p
+                className="leading-relaxed whitespace-pre-line"
+                style={{ color: design.bodyColor, fontSize: px(10.2, bodyFactor) }}
+              >
+                {blk.body}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderEditBadge = (key: GuidePageKey, label: string) => {
+    if (!onSelectPage) return null;
+    const isActive = activePage === key;
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelectPage(key);
+        }}
+        className={`no-print absolute top-2 right-2 z-30 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold shadow-md transition-all cursor-pointer ${
+          isActive
+            ? 'bg-[#FF8400] text-white'
+            : 'bg-[#14181F]/85 text-white hover:bg-[#FF8400]'
+        }`}
+      >
+        <Edit3 className="w-3 h-3" />
+        {isActive ? `Editing ${label}` : `Edit ${label}`}
+      </button>
+    );
+  };
 
   // Combined typography scales (global fontScale * page layoutScale * individual control)
   const baseFactor = (fontScale / 100) * dims.layoutScale;
@@ -119,12 +262,15 @@ export default function UserGuidePreview({
       {/* PAGE 1: EDITORIAL COVER PAGE */}
       {/* ========================================================= */}
       <article
-        className="mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break"
+        id="guide-page-cover"
+        onClick={() => onSelectPage?.('cover')}
+        className={`mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break ${pageInteractiveClass('cover')}`}
         style={{
           ...pageBoxStyle,
           color: design.deepBlueColor,
         }}
       >
+        {renderEditBadge('cover', 'Page 1 (Cover)')}
         {/* Top Protected Attribution Strip */}
         <div className="z-20 shrink-0">
           <ProtectedAttribution variant="doc-top" />
@@ -187,13 +333,13 @@ export default function UserGuidePreview({
                   style={outlineHeroStyle}
                   className="font-black tracking-tight uppercase select-none"
                 >
-                  Operator
+                  {guide.coverOutlineLabel || 'Operator'}
                 </div>
                 <div
                   className="font-black tracking-tight leading-none -mt-1"
                   style={{ color: design.titleColor, fontSize: px(52, titleFactor) }}
                 >
-                  User Guide
+                  {guide.coverMainLabel || 'User Guide'}
                 </div>
               </div>
 
@@ -346,9 +492,12 @@ export default function UserGuidePreview({
       {/* PAGE 2: CHAPTER 01 — GUIDE OVERVIEW & PREPARATION (Dedicated Full Page) */}
       {/* ========================================================= */}
       <article
-        className="mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break"
+        id="guide-page-chapter1"
+        onClick={() => onSelectPage?.('chapter1')}
+        className={`mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break ${pageInteractiveClass('chapter1')}`}
         style={pageBoxStyle}
       >
+        {renderEditBadge('chapter1', 'Page 2 (Ch 01)')}
         <section className="grid grid-cols-12 flex-1">
           <div
             className={`${leftChapterCols} text-white flex flex-col justify-between`}
@@ -371,17 +520,13 @@ export default function UserGuidePreview({
                 className="font-extrabold leading-tight text-white"
                 style={{ fontSize: px(22, headingFactor) }}
               >
-                Guide
-                <br />
-                Overview &amp;
-                <br />
-                Preparation
+                {ch1Title}
               </h2>
               <p
                 className="text-slate-300 mt-2 leading-relaxed"
                 style={{ fontSize: px(10, bodyFactor) }}
               >
-                Essential context, required PPE, and staged tools before starting work.
+                {ch1Sub}
               </p>
             </div>
           </div>
@@ -452,6 +597,9 @@ export default function UserGuidePreview({
 
                 {/* Optional Chapter 1 Image */}
                 <PageImageBlock img={pageImages.chapter1} accentColor={design.accentColor} />
+
+                {/* Extra Manual Blocks for Chapter 1 */}
+                {renderContentBlocks(guide.extraBlocks?.chapter1)}
               </div>
 
               <div
@@ -502,9 +650,12 @@ export default function UserGuidePreview({
       {/* PAGE 3: CHAPTER 02 — SAFETY & GOLDEN RULES (Dedicated Full Page) */}
       {/* ========================================================= */}
       <article
-        className="mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break"
+        id="guide-page-chapter2"
+        onClick={() => onSelectPage?.('chapter2')}
+        className={`mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break ${pageInteractiveClass('chapter2')}`}
         style={pageBoxStyle}
       >
+        {renderEditBadge('chapter2', 'Page 3 (Ch 02)')}
         <section className="grid grid-cols-12 flex-1">
           <div
             className={`${leftChapterCols} text-white flex flex-col justify-between`}
@@ -527,17 +678,13 @@ export default function UserGuidePreview({
                 className="font-extrabold leading-tight text-white"
                 style={{ fontSize: px(22, headingFactor) }}
               >
-                Safety &amp;
-                <br />
-                Golden
-                <br />
-                Rules
+                {ch2Title}
               </h2>
               <p
                 className="text-slate-300 mt-2 leading-relaxed"
                 style={{ fontSize: px(10, bodyFactor) }}
               >
-                Non-negotiable Do&apos;s, Don&apos;ts, and compliance metrics for safe floor execution.
+                {ch2Sub}
               </p>
             </div>
           </div>
@@ -683,6 +830,9 @@ export default function UserGuidePreview({
                   </ul>
                 </div>
               </div>
+
+              {/* Extra Manual Blocks for Chapter 2 */}
+              {renderContentBlocks(guide.extraBlocks?.chapter2)}
             </div>
           </div>
         </section>
@@ -692,9 +842,12 @@ export default function UserGuidePreview({
       {/* PAGE 4: CHAPTER 03 — STEP-BY-STEP VISUAL WALKTHROUGH */}
       {/* ========================================================= */}
       <article
-        className="mx-auto bg-white relative overflow-hidden shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break"
+        id="guide-page-chapter3"
+        onClick={() => onSelectPage?.('chapter3')}
+        className={`mx-auto bg-white relative overflow-hidden shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break ${pageInteractiveClass('chapter3')}`}
         style={pageBoxStyle}
       >
+        {renderEditBadge('chapter3', 'Page 4 (Ch 03)')}
         <div
           className="grid grid-cols-12"
           style={{ minHeight: `${Math.max(dims.heightMm - 15, 120)}mm` }}
@@ -719,17 +872,13 @@ export default function UserGuidePreview({
                 className="font-extrabold leading-tight mt-1 text-white"
                 style={{ fontSize: px(19, headingFactor) }}
               >
-                Step-by-Step
-                <br />
-                Visual
-                <br />
-                Walkthrough
+                {ch3Title}
               </h2>
               <p
                 className="text-slate-300 mt-2.5 leading-relaxed"
                 style={{ fontSize: px(9.5, bodyFactor) }}
               >
-                Follow each numbered step in exact sequence. Verify the green check and pro tip before advancing.
+                {ch3Sub}
               </p>
             </div>
 
@@ -846,17 +995,28 @@ export default function UserGuidePreview({
                 </div>
               );
             })}
+
+            {guide.extraBlocks?.chapter3 && guide.extraBlocks.chapter3.length > 0 && (
+              <div style={{ padding: `${Math.round(padPx * 0.75)}px` }}>
+                {renderContentBlocks(guide.extraBlocks.chapter3)}
+              </div>
+            )}
           </div>
         </div>
       </article>
 
       {/* ========================================================= */}
-      {/* PAGE 4: CHAPTER 04 (FAQs & Floor Support) + BACK COVER SEAL */}
+      {/* PAGE 5: CHAPTER 04 (FAQs & Floor Support) */}
       {/* ========================================================= */}
       <article
-        className="mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none"
+        id="guide-page-chapter4"
+        onClick={() => onSelectPage?.('chapter4')}
+        className={`mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none ${
+          customPages.length > 0 ? 'guide-page-break' : ''
+        } ${pageInteractiveClass('chapter4')}`}
         style={pageBoxStyle}
       >
+        {renderEditBadge('chapter4', 'Page 5 (Ch 04)')}
         <section className="grid grid-cols-12 flex-1">
           <div
             className={`${leftChapterCols} text-white flex flex-col justify-between`}
@@ -877,15 +1037,13 @@ export default function UserGuidePreview({
                 className="font-extrabold leading-tight mt-1 text-white"
                 style={{ fontSize: px(20, headingFactor) }}
               >
-                FAQs &amp;
-                <br />
-                Floor Support
+                {ch4Title}
               </h2>
               <p
                 className="text-slate-300 mt-2.5 leading-relaxed"
                 style={{ fontSize: px(9.5, bodyFactor) }}
               >
-                Rapid answers to the most frequent robot fault alerts, operator questions, and escalation contacts.
+                {ch4Sub}
               </p>
             </div>
 
@@ -967,43 +1125,172 @@ export default function UserGuidePreview({
                     </div>
                   </div>
                 ))}
+
+                {/* Extra Manual Blocks for Chapter 4 */}
+                {renderContentBlocks(guide.extraBlocks?.chapter4)}
               </div>
 
-              {/* Back Cover Summary Strip + Protected Bottom Attribution */}
-              <div className="mt-4 pt-3 border-t border-slate-300 space-y-2 avoid-break">
-                <div
-                  className="text-white p-3.5 rounded-sm flex items-center justify-between gap-3"
-                  style={{ backgroundColor: design.deepBlueColor }}
-                >
-                  <div>
-                    <div
-                      className="font-mono uppercase tracking-[0.2em]"
-                      style={{ color: design.accentColor, fontSize: px(8.5, bodyFactor) }}
-                    >
-                      Controlled Training Publication
+              {/* Back Cover Summary Strip + Protected Bottom Attribution (shown here if no custom pages follow) */}
+              {customPages.length === 0 && (
+                <div className="mt-4 pt-3 border-t border-slate-300 space-y-2 avoid-break">
+                  <div
+                    className="text-white p-3.5 rounded-sm flex items-center justify-between gap-3"
+                    style={{ backgroundColor: design.deepBlueColor }}
+                  >
+                    <div>
+                      <div
+                        className="font-mono uppercase tracking-[0.2em]"
+                        style={{ color: design.accentColor, fontSize: px(8.5, bodyFactor) }}
+                      >
+                        Controlled Training Publication
+                      </div>
+                      <div className="font-bold mt-0.5" style={{ fontSize: px(11, headingFactor) }}>
+                        {sop.docNumber} • {sop.revision} • {sop.department}
+                      </div>
+                      <div className="text-slate-300 mt-0.5" style={{ fontSize: px(9, bodyFactor) }}>
+                        Verify active SOP revision in GreyMatter™ QMS before floor deployment.
+                      </div>
                     </div>
-                    <div className="font-bold mt-0.5" style={{ fontSize: px(11, headingFactor) }}>
-                      {sop.docNumber} • {sop.revision} • {sop.department}
-                    </div>
-                    <div className="text-slate-300 mt-0.5" style={{ fontSize: px(9, bodyFactor) }}>
-                      Verify active SOP revision in GreyMatter™ QMS before floor deployment.
+                    <div className="bg-white px-2.5 py-1.5 rounded-sm shrink-0">
+                      <img
+                        src={getAssetUrl('/brand/greyorange-logo.png')}
+                        alt="GreyOrange"
+                        className="h-5 w-auto"
+                      />
                     </div>
                   </div>
-                  <div className="bg-white px-2.5 py-1.5 rounded-sm shrink-0">
-                    <img
-                      src={getAssetUrl('/brand/greyorange-logo.png')}
-                      alt="GreyOrange"
-                      className="h-5 w-auto"
-                    />
-                  </div>
+
+                  <ProtectedAttribution variant="doc-bottom" />
                 </div>
-
-                <ProtectedAttribution variant="doc-bottom" />
-              </div>
+              )}
             </div>
           </div>
         </section>
       </article>
+
+      {/* ========================================================= */}
+      {/* USER-ADDED CUSTOM PAGES (PAGE 6+) */}
+      {/* ========================================================= */}
+      {customPages.map((cp, cpIdx) => {
+        const isLast = cpIdx === customPages.length - 1;
+        return (
+          <article
+            key={cp.id}
+            id={`guide-page-${cp.id}`}
+            onClick={() => onSelectPage?.(cp.id)}
+            className={`mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none ${
+              !isLast ? 'guide-page-break' : ''
+            } ${pageInteractiveClass(cp.id)}`}
+            style={pageBoxStyle}
+          >
+            {renderEditBadge(cp.id, `Page ${6 + cpIdx}`)}
+            <section className="grid grid-cols-12 flex-1">
+              <div
+                className={`${leftChapterCols} text-white flex flex-col justify-between`}
+                style={{ backgroundColor: design.deepBlueColor, padding: `${padPx}px` }}
+              >
+                <div>
+                  <div style={outlineNumStyle} className="font-black tracking-tight">
+                    {cp.pageNumberLabel || String(5 + cpIdx).padStart(2, '0')}
+                  </div>
+                  <div className="w-9 h-1 mt-2" style={{ backgroundColor: design.accentColor }} />
+                </div>
+                <div className="mt-4">
+                  <div
+                    className="font-mono uppercase tracking-[0.2em] mb-1"
+                    style={{ color: design.accentColor, fontSize: px(9, bodyFactor) }}
+                  >
+                    {cp.eyebrow}
+                  </div>
+                  <h2
+                    className="font-extrabold leading-tight text-white"
+                    style={{ fontSize: px(21, headingFactor) }}
+                  >
+                    {cp.title}
+                  </h2>
+                  <p
+                    className="text-slate-300 mt-2 leading-relaxed"
+                    style={{ fontSize: px(10, bodyFactor) }}
+                  >
+                    {cp.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              <div className={`${rightChapterCols} flex flex-col justify-between`}>
+                <div>
+                  {cp.topBanner && (
+                    <div
+                      className="text-white font-extrabold uppercase tracking-[0.16em]"
+                      style={{
+                        backgroundColor: design.accentColor,
+                        padding: `${Math.round(padPx * 0.65)}px ${padPx}px`,
+                        fontSize: px(9.5, bodyFactor),
+                      }}
+                    >
+                      {cp.topBanner}
+                    </div>
+                  )}
+
+                  <div style={{ padding: `${padPx}px` }} className="space-y-4">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200">
+                      <span
+                        className="font-mono font-bold"
+                        style={{ color: design.greyColor, fontSize: px(9.5, bodyFactor) }}
+                      >
+                        REF: {sop.docNumber} • {cp.eyebrow}
+                      </span>
+                      <img
+                        src={getAssetUrl('/brand/greyorange-logo.png')}
+                        alt="GreyOrange"
+                        className="h-5 w-auto"
+                      />
+                    </div>
+
+                    <PageImageBlock img={cp.image} accentColor={design.accentColor} />
+                    {renderContentBlocks(cp.blocks)}
+                  </div>
+                </div>
+
+                {isLast && (
+                  <div
+                    className="border-t border-slate-300 space-y-2 avoid-break"
+                    style={{ padding: `${Math.round(padPx * 0.75)}px ${padPx}px` }}
+                  >
+                    <div
+                      className="text-white p-3.5 rounded-sm flex items-center justify-between gap-3"
+                      style={{ backgroundColor: design.deepBlueColor }}
+                    >
+                      <div>
+                        <div
+                          className="font-mono uppercase tracking-[0.2em]"
+                          style={{ color: design.accentColor, fontSize: px(8.5, bodyFactor) }}
+                        >
+                          Controlled Training Publication
+                        </div>
+                        <div className="font-bold mt-0.5" style={{ fontSize: px(11, headingFactor) }}>
+                          {sop.docNumber} • {sop.revision} • {sop.department}
+                        </div>
+                        <div className="text-slate-300 mt-0.5" style={{ fontSize: px(9, bodyFactor) }}>
+                          Verify active SOP revision in GreyMatter™ QMS before floor deployment.
+                        </div>
+                      </div>
+                      <div className="bg-white px-2.5 py-1.5 rounded-sm shrink-0">
+                        <img
+                          src={getAssetUrl('/brand/greyorange-logo.png')}
+                          alt="GreyOrange"
+                          className="h-5 w-auto"
+                        />
+                      </div>
+                    </div>
+                    <ProtectedAttribution variant="doc-bottom" />
+                  </div>
+                )}
+              </div>
+            </section>
+          </article>
+        );
+      })}
     </div>
   );
 }
