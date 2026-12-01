@@ -4,6 +4,7 @@ import React from 'react';
 import { SOPDocument, PPEItemId, HazardLevel, StepCriticality } from '@/types/sop';
 import { PPE_CATALOG } from '@/data/sopTemplates';
 import { getAssetUrl } from '@/utils/assetPath';
+import ProtectedAttribution from '@/components/ProtectedAttribution';
 import {
   ShieldAlert,
   AlertTriangle,
@@ -119,6 +120,11 @@ export default function SOPDocumentPreview({ sop }: SOPDocumentPreviewProps) {
 
   return (
     <article className="a4-sheet mx-auto bg-white text-[#14181F] p-[12mm] sm:p-[14mm] relative">
+      {/* Protected Top Attribution Strip */}
+      <div className="avoid-break">
+        <ProtectedAttribution variant="doc-top" />
+      </div>
+
       {/* ========================================================= */}
       {/* ISO-COMPLIANT ENGINEERING HEADER BLOCK WITH GREYORANGE LOGO */}
       {/* ========================================================= */}
@@ -664,6 +670,11 @@ export default function SOPDocumentPreview({ sop }: SOPDocumentPreviewProps) {
           Controlled Copy — Verify Active Revision in GreyMatter™ QMS Prior to Field Execution
         </div>
       </footer>
+
+      {/* Protected Bottom Attribution Seal */}
+      <div className="avoid-break">
+        <ProtectedAttribution variant="doc-bottom" />
+      </div>
     </article>
   );
 }

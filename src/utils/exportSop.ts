@@ -1,6 +1,7 @@
 import { ExecutionLog, SOPDocument } from '@/types/sop';
 import { PPE_CATALOG } from '@/data/sopTemplates';
 import { getAssetUrl } from '@/utils/assetPath';
+import { getVerifiedAttribution } from '@/utils/attributionGuard';
 
 export async function getLogoDataUrl(): Promise<string> {
   try {
@@ -207,6 +208,8 @@ export function buildStandaloneSOPHtml(
     `
     : '';
 
+  const attribution = escapeHtml(getVerifiedAttribution());
+
   return `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="en">
 <head>
@@ -220,6 +223,9 @@ export function buildStandaloneSOPHtml(
   </style>
 </head>
 <body>
+  <div style="background:#14181F; color:#FFFFFF; padding:6px 12px; margin-bottom:10px; font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase;">
+    <span style="color:#FF8400;">&#9670;</span> ${attribution} &nbsp;|&nbsp; <span style="color:#CBD5E1; font-weight:600;">ISO 3691-4 / ANSI R15.08 CONTROLLED SOP</span>
+  </div>
   <div style="border-top:5px solid #FF8400; border-left:1px solid #CBD5E1; border-right:1px solid #CBD5E1; border-bottom:1px solid #CBD5E1; margin-bottom:16px;">
     <table>
       <tr>
@@ -360,6 +366,9 @@ export function buildStandaloneSOPHtml(
   <div style="margin-top:16px; border-top:1px solid #CBD5E1; padding-top:8px; font-size:9.5px; color:#64748B; display:flex; justify-content:space-between;">
     <span>GreyOrange Robotics Operations • ${escapeHtml(sop.docNumber)} (${escapeHtml(sop.revision)})</span>
     <span>Controlled Engineering Document — Verify Active Revision Before Field Use</span>
+  </div>
+  <div style="margin-top:8px; background:#FFF7ED; border:1px solid #FDBA74; border-left:4px solid #FF8400; padding:6px 12px; font-size:10px; font-weight:700; color:#14181F; letter-spacing:0.6px;">
+    <span style="color:#EA580C;">&#9670;</span> ${attribution} &nbsp;|&nbsp; <span style="color:#64748B; font-weight:600;">PROTECTED ATTRIBUTION SEAL</span>
   </div>
 </body>
 </html>`;

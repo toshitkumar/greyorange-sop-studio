@@ -6,6 +6,7 @@ import { SOP_TEMPLATES, createBlankSOP } from '@/data/sopTemplates';
 import SOPEditor from '@/components/SOPEditor';
 import SOPDocumentPreview from '@/components/SOPDocumentPreview';
 import FieldRunnerView from '@/components/FieldRunnerView';
+import ProtectedAttribution from '@/components/ProtectedAttribution';
 import {
   downloadSOPAsWord,
   downloadSOPAsHTML,
@@ -158,11 +159,18 @@ export default function GreyOrangeSOPStudio() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#EEF1F6]">
+    <div className="h-screen flex flex-col bg-[#EEF1F6] overflow-hidden print:h-auto print:overflow-visible">
+      {/* ========================================================= */}
+      {/* PROTECTED TOP ATTRIBUTION STRIP (Hidden on Print — Doc has its own) */}
+      {/* ========================================================= */}
+      <div className="no-print shrink-0">
+        <ProtectedAttribution variant="app-top" />
+      </div>
+
       {/* ========================================================= */}
       {/* ENTERPRISE TOP COMMAND BAR (Hidden on Print) */}
       {/* ========================================================= */}
-      <header className="no-print sticky top-0 z-40 bg-[#14181F] text-white border-b border-slate-800 shadow-md">
+      <header className="no-print sticky top-0 z-40 bg-[#14181F] text-white border-b border-slate-800 shadow-md shrink-0">
         <div className="px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
           {/* Left: Sidebar Toggle + Official GreyOrange Logo */}
           <div className="flex items-center gap-3 min-w-0">
@@ -317,7 +325,7 @@ export default function GreyOrangeSOPStudio() {
       {/* ========================================================= */}
       {/* MAIN STUDIO BODY (Hidden on Print — Dedicated Print Container below) */}
       {/* ========================================================= */}
-      <div className="no-print flex-1 flex overflow-hidden h-[calc(100vh-4rem)]">
+      <div className="no-print flex-1 flex overflow-hidden min-h-0">
         {/* LEFT SIDEBAR: SOP LIBRARY & ROBOT TEMPLATES */}
         {sidebarOpen && (
           <aside className="w-72 xl:w-80 bg-[#1B212B] text-slate-200 flex flex-col border-r border-slate-800 shrink-0">
@@ -513,6 +521,13 @@ export default function GreyOrangeSOPStudio() {
             </>
           )}
         </main>
+      </div>
+
+      {/* ========================================================= */}
+      {/* PROTECTED BOTTOM ATTRIBUTION BAR (Hidden on Print — Doc has its own) */}
+      {/* ========================================================= */}
+      <div className="no-print shrink-0">
+        <ProtectedAttribution variant="app-bottom" />
       </div>
 
       {/* ========================================================= */}
