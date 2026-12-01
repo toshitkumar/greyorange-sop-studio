@@ -119,7 +119,7 @@ export default function UserGuidePreview({
       {/* PAGE 1: EDITORIAL COVER PAGE */}
       {/* ========================================================= */}
       <article
-        className="mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none print:break-after-page"
+        className="mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break"
         style={{
           ...pageBoxStyle,
           color: design.deepBlueColor,
@@ -343,14 +343,13 @@ export default function UserGuidePreview({
       </article>
 
       {/* ========================================================= */}
-      {/* PAGE 2: CHAPTER 01 (Overview & Gear) + CHAPTER 02 (Safety & Golden Rules) */}
+      {/* PAGE 2: CHAPTER 01 — GUIDE OVERVIEW & PREPARATION (Dedicated Full Page) */}
       {/* ========================================================= */}
       <article
-        className="mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none print:break-after-page"
+        className="mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break"
         style={pageBoxStyle}
       >
-        {/* CHAPTER 01 SPREAD */}
-        <section className="grid grid-cols-12 border-b-[5px] border-b-slate-200 avoid-break">
+        <section className="grid grid-cols-12 flex-1">
           <div
             className={`${leftChapterCols} text-white flex flex-col justify-between`}
             style={{ backgroundColor: design.deepBlueColor, padding: `${padPx}px` }}
@@ -370,7 +369,7 @@ export default function UserGuidePreview({
               </div>
               <h2
                 className="font-extrabold leading-tight text-white"
-                style={{ fontSize: px(20, headingFactor) }}
+                style={{ fontSize: px(22, headingFactor) }}
               >
                 Guide
                 <br />
@@ -379,8 +378,8 @@ export default function UserGuidePreview({
                 Preparation
               </h2>
               <p
-                className="text-slate-300 mt-1.5 leading-relaxed"
-                style={{ fontSize: px(9.5, bodyFactor) }}
+                className="text-slate-300 mt-2 leading-relaxed"
+                style={{ fontSize: px(10, bodyFactor) }}
               >
                 Essential context, required PPE, and staged tools before starting work.
               </p>
@@ -388,45 +387,45 @@ export default function UserGuidePreview({
           </div>
 
           <div className={`${rightChapterCols} flex`}>
-            <div className="w-2.5 shrink-0" style={{ backgroundColor: design.accentColor }} />
+            <div className="w-3 shrink-0" style={{ backgroundColor: design.accentColor }} />
             <div className="flex-1 flex flex-col justify-between">
-              <div className="space-y-3" style={{ padding: `${Math.round(padPx * 0.8)}px` }}>
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
-                  <div className="flex items-center gap-2">
+              <div className="space-y-5" style={{ padding: `${padPx}px` }}>
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                  <div className="flex items-center gap-2.5">
                     <div
-                      className="px-2 py-1 rounded-sm"
+                      className="px-2.5 py-1.5 rounded-sm"
                       style={{ backgroundColor: design.deepBlueColor }}
                     >
                       <img
                         src={getAssetUrl('/brand/greyorange-logo.png')}
                         alt="GreyOrange"
-                        className="h-4 w-auto brightness-0 invert"
+                        className="h-5 w-auto brightness-0 invert"
                       />
                     </div>
-                    <div className="border border-slate-200 px-2 py-1 rounded-sm bg-white">
+                    <div className="border border-slate-200 px-2.5 py-1.5 rounded-sm bg-white">
                       <img
                         src={getAssetUrl('/brand/greyorange-logo.png')}
                         alt="GreyOrange"
-                        className="h-4 w-auto"
+                        className="h-5 w-auto"
                       />
                     </div>
                   </div>
                   <span
                     className="font-mono font-bold"
-                    style={{ color: design.greyColor, fontSize: px(9, bodyFactor) }}
+                    style={{ color: design.greyColor, fontSize: px(9.5, bodyFactor) }}
                   >
                     REF: {sop.docNumber}
                   </span>
                 </div>
 
                 <div
-                  className={`grid ${twoColGrid} gap-3 leading-snug`}
-                  style={{ color: design.bodyColor, fontSize: px(9.8, bodyFactor) }}
+                  className={`grid ${twoColGrid} gap-5 leading-relaxed`}
+                  style={{ color: design.bodyColor, fontSize: px(10.5, bodyFactor) }}
                 >
                   <div>
                     <div
-                      className="font-extrabold uppercase tracking-wider mb-1"
-                      style={{ color: design.headingColor, fontSize: px(9.5, headingFactor) }}
+                      className="font-extrabold uppercase tracking-wider mb-1.5"
+                      style={{ color: design.headingColor, fontSize: px(10.5, headingFactor) }}
                     >
                       What This Guide Covers
                     </div>
@@ -434,13 +433,13 @@ export default function UserGuidePreview({
                   </div>
                   <div>
                     <div
-                      className="font-extrabold uppercase tracking-wider mb-1 flex items-center gap-1"
-                      style={{ color: design.headingColor, fontSize: px(9.5, headingFactor) }}
+                      className="font-extrabold uppercase tracking-wider mb-1.5 flex items-center gap-1"
+                      style={{ color: design.headingColor, fontSize: px(10.5, headingFactor) }}
                     >
-                      <Wrench className="w-3 h-3" style={{ color: design.accentColor }} />
+                      <Wrench className="w-3.5 h-3.5" style={{ color: design.accentColor }} />
                       Tools &amp; Prerequisites
                     </div>
-                    <ul className="space-y-1">
+                    <ul className="space-y-2">
                       {sop.prerequisites.map((pre) => (
                         <li key={pre.id} className="leading-snug">
                           <strong style={{ color: design.headingColor }}>{pre.item}:</strong>{' '}
@@ -459,33 +458,33 @@ export default function UserGuidePreview({
                 className="text-white"
                 style={{
                   backgroundColor: design.accentColor,
-                  padding: `${Math.round(padPx * 0.55)}px ${Math.round(padPx * 0.8)}px`,
+                  padding: `${Math.round(padPx * 0.8)}px ${padPx}px`,
                 }}
               >
                 <div
-                  className="font-extrabold uppercase tracking-[0.14em] text-white/95 mb-1.5 flex items-center gap-1.5"
-                  style={{ fontSize: px(9, bodyFactor) }}
+                  className="font-extrabold uppercase tracking-[0.14em] text-white/95 mb-2 flex items-center gap-1.5"
+                  style={{ fontSize: px(9.5, bodyFactor) }}
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <ShieldCheck className="w-4 h-4" />
                   Mandatory Safety Gear (PPE) Required Before Entry
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {sop.requiredPPE.map((id) => {
                     const ppe = PPE_CATALOG[id];
                     if (!ppe) return null;
                     return (
                       <span
                         key={id}
-                        className="px-2 py-0.5 rounded text-white font-bold"
+                        className="px-2.5 py-1 rounded text-white font-bold"
                         style={{
                           backgroundColor: design.deepBlueColor,
-                          fontSize: px(9, bodyFactor),
+                          fontSize: px(9.5, bodyFactor),
                         }}
                       >
                         ✓ {ppe.label}{' '}
                         <span
                           className="font-mono"
-                          style={{ color: design.accentColor, fontSize: px(8, bodyFactor) }}
+                          style={{ color: design.accentColor, fontSize: px(8.5, bodyFactor) }}
                         >
                           ({ppe.code})
                         </span>
@@ -497,9 +496,16 @@ export default function UserGuidePreview({
             </div>
           </div>
         </section>
+      </article>
 
-        {/* CHAPTER 02 SPREAD */}
-        <section className="grid grid-cols-12 flex-1 avoid-break">
+      {/* ========================================================= */}
+      {/* PAGE 3: CHAPTER 02 — SAFETY & GOLDEN RULES (Dedicated Full Page) */}
+      {/* ========================================================= */}
+      <article
+        className="mx-auto bg-white relative overflow-hidden flex flex-col justify-between shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break"
+        style={pageBoxStyle}
+      >
+        <section className="grid grid-cols-12 flex-1">
           <div
             className={`${leftChapterCols} text-white flex flex-col justify-between`}
             style={{ backgroundColor: design.deepBlueColor, padding: `${padPx}px` }}
@@ -519,7 +525,7 @@ export default function UserGuidePreview({
               </div>
               <h2
                 className="font-extrabold leading-tight text-white"
-                style={{ fontSize: px(20, headingFactor) }}
+                style={{ fontSize: px(22, headingFactor) }}
               >
                 Safety &amp;
                 <br />
@@ -528,8 +534,8 @@ export default function UserGuidePreview({
                 Rules
               </h2>
               <p
-                className="text-slate-300 mt-1.5 leading-relaxed"
-                style={{ fontSize: px(9.5, bodyFactor) }}
+                className="text-slate-300 mt-2 leading-relaxed"
+                style={{ fontSize: px(10, bodyFactor) }}
               >
                 Non-negotiable Do&apos;s, Don&apos;ts, and compliance metrics for safe floor execution.
               </p>
@@ -539,22 +545,22 @@ export default function UserGuidePreview({
           <div className={`${rightChapterCols} flex flex-col justify-between`}>
             {/* Top Orange Compliance Strip */}
             <div
-              className={`text-white grid ${twoColGrid} gap-3`}
+              className={`text-white grid ${twoColGrid} gap-4`}
               style={{
                 backgroundColor: design.accentColor,
-                padding: `${Math.round(padPx * 0.55)}px ${Math.round(padPx * 0.8)}px`,
-                fontSize: px(9.5, bodyFactor),
+                padding: `${Math.round(padPx * 0.75)}px ${padPx}px`,
+                fontSize: px(10, bodyFactor),
               }}
             >
               <div>
                 <div className="font-extrabold uppercase tracking-wider">Compliance Standards</div>
-                <div className="text-white/95 mt-0.5 leading-snug">
+                <div className="text-white/95 mt-1 leading-snug">
                   {sop.applicableStandards.join(' • ')}
                 </div>
               </div>
               <div>
                 <div className="font-extrabold uppercase tracking-wider">Document Control</div>
-                <div className="text-white/95 mt-0.5 leading-snug">
+                <div className="text-white/95 mt-1 leading-snug">
                   {sop.classification} • {sop.status} • Review Due {sop.nextReviewDate}
                 </div>
               </div>
@@ -562,59 +568,59 @@ export default function UserGuidePreview({
 
             {/* Body with 3 Overlapping Circles + Optional Chapter 2 Image + Do/Don't Grid */}
             <div
-              className="flex-1 flex flex-col justify-between space-y-3"
-              style={{ padding: `${Math.round(padPx * 0.75)}px` }}
+              className="flex-1 flex flex-col justify-between space-y-5"
+              style={{ padding: `${padPx}px` }}
             >
               {/* 3 Overlapping Brand Circles */}
-              <div className="flex flex-col items-center">
+              <div className="flex flex-col items-center pt-2">
                 <div className="flex items-center justify-center">
                   <div
-                    className="rounded-full text-white flex flex-col items-center justify-center text-center shadow-md z-10 p-1.5"
+                    className="rounded-full text-white flex flex-col items-center justify-center text-center shadow-md z-10 pl-2 pr-3 py-2"
                     style={{
-                      width: `${circlePx}px`,
-                      height: `${circlePx}px`,
+                      width: `${Math.round(circlePx * 1.18)}px`,
+                      height: `${Math.round(circlePx * 1.18)}px`,
                       backgroundColor: design.accentColor,
                     }}
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 mb-0.5" />
-                    <div className="font-black leading-none" style={{ fontSize: px(12, headingFactor) }}>
+                    <ShieldCheck className="w-4 h-4 mb-0.5" />
+                    <div className="font-black leading-none" style={{ fontSize: px(13, headingFactor) }}>
                       {sop.requiredPPE.length} PPE
                     </div>
                     <div
                       className="uppercase tracking-wider mt-0.5 text-white/90"
-                      style={{ fontSize: px(7.5, bodyFactor) }}
+                      style={{ fontSize: px(8, bodyFactor) }}
                     >
                       Mandatory
                     </div>
                   </div>
                   <div
-                    className="rounded-full text-white flex flex-col items-center justify-center text-center shadow-md -ml-3.5 z-20 p-1.5 border-2 border-white"
+                    className="rounded-full text-white flex flex-col items-center justify-center text-center shadow-md -ml-2.5 z-20 p-2 border-2 border-white"
                     style={{
-                      width: `${circlePx}px`,
-                      height: `${circlePx}px`,
+                      width: `${Math.round(circlePx * 1.18)}px`,
+                      height: `${Math.round(circlePx * 1.18)}px`,
                       backgroundColor: design.deepBlueColor,
                     }}
                   >
-                    <Layers className="w-3.5 h-3.5 mb-0.5" style={{ color: design.accentColor }} />
-                    <div className="font-black leading-none" style={{ fontSize: px(12, headingFactor) }}>
+                    <Layers className="w-4 h-4 mb-0.5" style={{ color: design.accentColor }} />
+                    <div className="font-black leading-none" style={{ fontSize: px(13, headingFactor) }}>
                       {sop.steps.length} STEPS
                     </div>
                     <div
                       className="uppercase tracking-wider mt-0.5 text-slate-300"
-                      style={{ fontSize: px(7.5, bodyFactor) }}
+                      style={{ fontSize: px(8, bodyFactor) }}
                     >
                       Guided Flow
                     </div>
                   </div>
                   <div
-                    className="rounded-full text-white flex flex-col items-center justify-center text-center shadow-md -ml-3.5 z-10 p-1.5"
+                    className="rounded-full text-white flex flex-col items-center justify-center text-center shadow-md -ml-2.5 z-10 pl-3.5 pr-2 py-2"
                     style={{
-                      width: `${circlePx}px`,
-                      height: `${circlePx}px`,
+                      width: `${Math.round(circlePx * 1.18)}px`,
+                      height: `${Math.round(circlePx * 1.18)}px`,
                       backgroundColor: design.greyColor,
                     }}
                   >
-                    <Clock className="w-3.5 h-3.5 text-orange-300 mb-0.5" />
+                    <Clock className="w-4 h-4 text-orange-300 mb-0.5" />
                     <div className="font-black leading-tight" style={{ fontSize: px(10, headingFactor) }}>
                       {sop.estimatedDuration}
                     </div>
@@ -627,8 +633,8 @@ export default function UserGuidePreview({
                   </div>
                 </div>
                 <div
-                  className="flex items-center gap-4 mt-1.5 font-mono"
-                  style={{ color: design.greyColor, fontSize: px(8, bodyFactor) }}
+                  className="flex items-center gap-5 mt-2 font-mono"
+                  style={{ color: design.greyColor, fontSize: px(8.5, bodyFactor) }}
                 >
                   <span>{design.accentColor.toUpperCase()}</span>
                   <span>{design.deepBlueColor.toUpperCase()}</span>
@@ -640,18 +646,18 @@ export default function UserGuidePreview({
               <PageImageBlock img={pageImages.chapter2} accentColor={design.accentColor} />
 
               {/* Do's & Don'ts */}
-              <div className={`grid ${twoColGrid} gap-2.5`}>
-                <div className="bg-slate-50 border border-slate-200 border-t-[3px] border-t-emerald-600 p-2.5 rounded-b">
+              <div className={`grid ${twoColGrid} gap-3.5`}>
+                <div className="bg-slate-50 border border-slate-200 border-t-[3px] border-t-emerald-600 p-3.5 rounded-b">
                   <div
-                    className="flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-emerald-700 mb-1"
-                    style={{ fontSize: px(9.5, headingFactor) }}
+                    className="flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-emerald-700 mb-2"
+                    style={{ fontSize: px(10, headingFactor) }}
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <CheckCircle2 className="w-4 h-4" />
                     Always Do
                   </div>
                   <ul
-                    className="space-y-1 list-disc pl-3.5 leading-snug"
-                    style={{ color: design.bodyColor, fontSize: px(9.4, bodyFactor) }}
+                    className="space-y-1.5 list-disc pl-4 leading-relaxed"
+                    style={{ color: design.bodyColor, fontSize: px(10, bodyFactor) }}
                   >
                     {guide.dos.map((d, i) => (
                       <li key={i}>{d}</li>
@@ -659,17 +665,17 @@ export default function UserGuidePreview({
                   </ul>
                 </div>
 
-                <div className="bg-slate-50 border border-slate-200 border-t-[3px] border-t-red-600 p-2.5 rounded-b">
+                <div className="bg-slate-50 border border-slate-200 border-t-[3px] border-t-red-600 p-3.5 rounded-b">
                   <div
-                    className="flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-red-700 mb-1"
-                    style={{ fontSize: px(9.5, headingFactor) }}
+                    className="flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-red-700 mb-2"
+                    style={{ fontSize: px(10, headingFactor) }}
                   >
-                    <XCircle className="w-3.5 h-3.5" />
+                    <XCircle className="w-4 h-4" />
                     Never Do
                   </div>
                   <ul
-                    className="space-y-1 list-disc pl-3.5 leading-snug"
-                    style={{ color: design.bodyColor, fontSize: px(9.4, bodyFactor) }}
+                    className="space-y-1.5 list-disc pl-4 leading-relaxed"
+                    style={{ color: design.bodyColor, fontSize: px(10, bodyFactor) }}
                   >
                     {guide.donts.map((d, i) => (
                       <li key={i}>{d}</li>
@@ -683,10 +689,10 @@ export default function UserGuidePreview({
       </article>
 
       {/* ========================================================= */}
-      {/* PAGE 3: CHAPTER 03 — STEP-BY-STEP VISUAL WALKTHROUGH */}
+      {/* PAGE 4: CHAPTER 03 — STEP-BY-STEP VISUAL WALKTHROUGH */}
       {/* ========================================================= */}
       <article
-        className="mx-auto bg-white relative overflow-hidden shadow-2xl border border-slate-200/80 print:shadow-none print:border-none print:break-after-page"
+        className="mx-auto bg-white relative overflow-hidden shadow-2xl border border-slate-200/80 print:shadow-none print:border-none guide-page-break"
         style={pageBoxStyle}
       >
         <div

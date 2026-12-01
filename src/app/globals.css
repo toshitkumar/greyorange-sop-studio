@@ -96,6 +96,11 @@ body {
     page-break-inside: avoid !important;
   }
 
+  .guide-page-break {
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+
   table {
     page-break-inside: auto;
   }

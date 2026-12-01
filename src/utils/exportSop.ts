@@ -541,7 +541,7 @@ export function buildStandaloneUserGuideHtml(
   </div>
 
   <!-- COVER BLOCK -->
-  <table style="border:1px solid #CBD5E1; margin-bottom:18px;">
+  <table style="border:1px solid #CBD5E1; margin-bottom:18px; page-break-after:always; break-after:page;">
     <tr>
       <td style="width:84%; padding:22px; vertical-align:top;">
         ${logoHtml}
@@ -572,7 +572,7 @@ export function buildStandaloneUserGuideHtml(
   </table>
 
   <!-- CHAPTER 01: OVERVIEW & GEAR -->
-  <table style="border:1px solid #CBD5E1; margin-bottom:16px;">
+  <table style="border:1px solid #CBD5E1; margin-bottom:16px; page-break-after:always; break-after:page;">
     <tr>
       <td style="width:30%; background:${design.deepBlueColor}; color:#FFFFFF; padding:18px; vertical-align:top;">
         <div style="font-size:${sz(44, headF)}; font-weight:900; color:${design.accentColor}; line-height:1;">01</div>
@@ -597,7 +597,7 @@ export function buildStandaloneUserGuideHtml(
   </table>
 
   <!-- CHAPTER 02: SAFETY & GOLDEN RULES -->
-  <table style="border:1px solid #CBD5E1; margin-bottom:16px;">
+  <table style="border:1px solid #CBD5E1; margin-bottom:16px; page-break-after:always; break-after:page;">
     <tr>
       <td style="width:30%; background:${design.deepBlueColor}; color:#FFFFFF; padding:18px; vertical-align:top;">
         <div style="font-size:${sz(44, headF)}; font-weight:900; color:${design.accentColor}; line-height:1;">02</div>
@@ -625,7 +625,7 @@ export function buildStandaloneUserGuideHtml(
   </table>
 
   <!-- CHAPTER 03: STEP-BY-STEP WALKTHROUGH -->
-  <table style="border:1px solid #CBD5E1; margin-bottom:16px;">
+  <table style="border:1px solid #CBD5E1; margin-bottom:16px; page-break-after:always; break-after:page;">
     <tr>
       <td colspan="2" style="background:${design.deepBlueColor}; color:#FFFFFF; padding:12px 16px;">
         <span style="font-size:${sz(22, headF)}; font-weight:900; color:${design.accentColor}; margin-right:10px;">03</span>
