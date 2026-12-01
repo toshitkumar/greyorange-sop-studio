@@ -18,11 +18,14 @@ import {
   Lightbulb,
   HelpCircle,
   ShieldCheck,
+  Type,
 } from 'lucide-react';
 
 interface UserGuideStudioProps {
   sop: SOPDocument;
   guide: UserGuideData;
+  fontScale: number;
+  onChangeFontScale: (scale: number) => void;
   onChangeGuide: (guide: UserGuideData) => void;
 }
 
@@ -31,6 +34,8 @@ type GuideTab = 'overview' | 'rules' | 'tips' | 'faqs';
 export default function UserGuideStudio({
   sop,
   guide,
+  fontScale,
+  onChangeFontScale,
   onChangeGuide,
 }: UserGuideStudioProps) {
   const [activeTab, setActiveTab] = useState<GuideTab>('overview');
@@ -380,21 +385,50 @@ export default function UserGuideStudio({
           </div>
 
           <div className="flex items-center gap-1.5">
+            {/* Document Font Size Control */}
+            <div
+              className="flex items-center gap-1 bg-white border border-slate-300 rounded px-1.5 py-0.5"
+              title="Adjust Document Font Size (applies to Preview, PDF, Word & HTML)"
+            >
+              <Type className="w-3 h-3 text-[#FF8400]" />
+              <button
+                onClick={() => onChangeFontScale(Math.max(80, fontScale - 5))}
+                className="px-1 text-[10.5px] font-bold text-slate-600 hover:text-[#FF8400] cursor-pointer"
+                title="Decrease Font Size"
+              >
+                A-
+              </button>
+              <button
+                onClick={() => onChangeFontScale(100)}
+                className="font-mono text-[10px] font-bold text-[#14181F] w-9 text-center hover:text-[#FF8400] cursor-pointer"
+                title="Reset Font Size to 100%"
+              >
+                {fontScale}%
+              </button>
+              <button
+                onClick={() => onChangeFontScale(Math.min(135, fontScale + 5))}
+                className="px-1 text-[10.5px] font-bold text-slate-600 hover:text-[#FF8400] cursor-pointer"
+                title="Increase Font Size"
+              >
+                A+
+              </button>
+            </div>
+
             <button
-              onClick={() => downloadUserGuideAsHTML(sop, guide)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[10.5px] font-semibold cursor-pointer"
+              onClick={() => downloadUserGuideAsHTML(sop, guide, fontScale)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[10.5px] font-semibold cursor-pointer"
               title="Download User Guide HTML"
             >
               <FileCode2 className="w-3.5 h-3.5 text-sky-600" />
-              Guide HTML
+              HTML
             </button>
             <button
-              onClick={() => downloadUserGuideAsWord(sop, guide)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[10.5px] font-semibold cursor-pointer"
+              onClick={() => downloadUserGuideAsWord(sop, guide, fontScale)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[10.5px] font-semibold cursor-pointer"
               title="Download User Guide Word (.doc)"
             >
               <FileText className="w-3.5 h-3.5 text-[#FF8400]" />
-              Guide Word
+              Word
             </button>
             <button
               onClick={() => window.print()}
@@ -402,7 +436,7 @@ export default function UserGuideStudio({
               title="Print / Save User Guide as PDF"
             >
               <Printer className="w-3.5 h-3.5" />
-              Guide PDF
+              PDF
             </button>
 
             <div className="flex items-center gap-1 ml-1 pl-2 border-l border-slate-300">
@@ -434,7 +468,7 @@ export default function UserGuideStudio({
                 width: '210mm',
               }}
             >
-              <UserGuidePreview sop={sop} guide={guide} />
+              <UserGuidePreview sop={sop} guide={guide} fontScale={fontScale} />
             </div>
           </div>
         </div>

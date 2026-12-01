@@ -386,17 +386,34 @@ function triggerDownload(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-export async function downloadSOPAsWord(sop: SOPDocument, executionLog?: ExecutionLog) {
+function scaleHtmlFontSizes(html: string, fontScale: number): string {
+  if (!fontScale || fontScale === 100) return html;
+  const factor = fontScale / 100;
+  return html.replace(/font-size:\s*(\d+(?:\.\d+)?)px/gi, (_, num) => {
+    const scaled = Math.round(parseFloat(num) * factor * 10) / 10;
+    return `font-size:${scaled}px`;
+  });
+}
+
+export async function downloadSOPAsWord(
+  sop: SOPDocument,
+  executionLog?: ExecutionLog,
+  fontScale = 100
+) {
   const logoDataUrl = await getLogoDataUrl();
-  const html = buildStandaloneSOPHtml(sop, logoDataUrl, executionLog);
+  const html = scaleHtmlFontSizes(buildStandaloneSOPHtml(sop, logoDataUrl, executionLog), fontScale);
   const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
   const suffix = executionLog ? `_AUDIT_${executionLog.robotSerial || 'LOG'}` : '';
   triggerDownload(blob, `${sop.docNumber}_${sop.revision.replace(/\s+/g, '')}${suffix}.doc`);
 }
 
-export async function downloadSOPAsHTML(sop: SOPDocument, executionLog?: ExecutionLog) {
+export async function downloadSOPAsHTML(
+  sop: SOPDocument,
+  executionLog?: ExecutionLog,
+  fontScale = 100
+) {
   const logoDataUrl = await getLogoDataUrl();
-  const html = buildStandaloneSOPHtml(sop, logoDataUrl, executionLog);
+  const html = scaleHtmlFontSizes(buildStandaloneSOPHtml(sop, logoDataUrl, executionLog), fontScale);
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const suffix = executionLog ? `_AUDIT_${executionLog.robotSerial || 'LOG'}` : '';
   triggerDownload(blob, `${sop.docNumber}_${sop.revision.replace(/\s+/g, '')}${suffix}.html`);
@@ -611,16 +628,24 @@ export function buildStandaloneUserGuideHtml(
 </html>`;
 }
 
-export async function downloadUserGuideAsWord(sop: SOPDocument, guide: UserGuideData) {
+export async function downloadUserGuideAsWord(
+  sop: SOPDocument,
+  guide: UserGuideData,
+  fontScale = 100
+) {
   const logoDataUrl = await getLogoDataUrl();
-  const html = buildStandaloneUserGuideHtml(sop, guide, logoDataUrl);
+  const html = scaleHtmlFontSizes(buildStandaloneUserGuideHtml(sop, guide, logoDataUrl), fontScale);
   const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
   triggerDownload(blob, `${sop.docNumber}_USER_GUIDE_${sop.revision.replace(/\s+/g, '')}.doc`);
 }
 
-export async function downloadUserGuideAsHTML(sop: SOPDocument, guide: UserGuideData) {
+export async function downloadUserGuideAsHTML(
+  sop: SOPDocument,
+  guide: UserGuideData,
+  fontScale = 100
+) {
   const logoDataUrl = await getLogoDataUrl();
-  const html = buildStandaloneUserGuideHtml(sop, guide, logoDataUrl);
+  const html = scaleHtmlFontSizes(buildStandaloneUserGuideHtml(sop, guide, logoDataUrl), fontScale);
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   triggerDownload(blob, `${sop.docNumber}_USER_GUIDE_${sop.revision.replace(/\s+/g, '')}.html`);
 }

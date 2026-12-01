@@ -42,9 +42,11 @@ import {
   ZoomOut,
   Lock,
   BookOpen,
+  Type,
 } from 'lucide-react';
 
 const STORAGE_KEY = 'greyorange_sop_studio_docs_v1';
+const FONT_SCALE_KEY = 'greyorange_sop_font_scale_v1';
 
 type ViewMode = 'split' | 'editor' | 'preview' | 'guide' | 'runner';
 
@@ -59,6 +61,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [previewZoom, setPreviewZoom] = useState<number>(72);
+  const [fontScale, setFontScale] = useState<number>(100);
   const [saveBanner, setSaveBanner] = useState<string>('Synced');
   const [hydrated, setHydrated] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -73,6 +76,11 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
           setDocs(parsed);
           setActiveId(parsed[0].id);
         }
+      }
+      const savedFs = localStorage.getItem(FONT_SCALE_KEY);
+      if (savedFs) {
+        const n = parseInt(savedFs, 10);
+        if (!Number.isNaN(n) && n >= 80 && n <= 135) setFontScale(n);
       }
     } catch {
       // Fallback to built-in templates
@@ -91,6 +99,13 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
       setSaveBanner('Storage full');
     }
   }, [docs, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(FONT_SCALE_KEY, String(fontScale));
+    } catch {}
+  }, [fontScale, hydrated]);
 
   const activeDoc = docs.find((d) => d.id === activeId) || docs[0];
 
@@ -299,8 +314,8 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
             <button
               onClick={() =>
                 viewMode === 'guide'
-                  ? downloadUserGuideAsHTML(activeDoc, activeGuide)
-                  : downloadSOPAsHTML(activeDoc)
+                  ? downloadUserGuideAsHTML(activeDoc, activeGuide, fontScale)
+                  : downloadSOPAsHTML(activeDoc, undefined, fontScale)
               }
               className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition-colors cursor-pointer"
               title={
@@ -316,8 +331,8 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
             <button
               onClick={() =>
                 viewMode === 'guide'
-                  ? downloadUserGuideAsWord(activeDoc, activeGuide)
-                  : downloadSOPAsWord(activeDoc)
+                  ? downloadUserGuideAsWord(activeDoc, activeGuide, fontScale)
+                  : downloadSOPAsWord(activeDoc, undefined, fontScale)
               }
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-white text-[11px] font-semibold border border-slate-600 transition-colors cursor-pointer"
               title={
@@ -508,6 +523,8 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
               key={activeDoc.id}
               sop={activeDoc}
               guide={activeGuide}
+              fontScale={fontScale}
+              onChangeFontScale={setFontScale}
               onChangeGuide={handleUpdateActiveGuide}
             />
           ) : (
@@ -532,32 +549,64 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                     viewMode === 'split' ? 'hidden lg:flex lg:w-[54%] xl:w-[56%]' : 'flex w-full'
                   } flex-col h-full bg-[#DCE2EC] overflow-hidden`}
                 >
-                  {/* Preview Zoom & Quick Bar */}
-                  <div className="h-10 bg-[#E6EBF3] border-b border-slate-300 px-4 flex items-center justify-between text-xs shrink-0">
-                    <div className="flex items-center gap-2 text-slate-600">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="font-semibold text-[11px]">
+                  {/* Preview Font Size & Zoom Bar */}
+                  <div className="h-10 bg-[#E6EBF3] border-b border-slate-300 px-4 flex items-center justify-between gap-2 text-xs shrink-0">
+                    <div className="flex items-center gap-2 text-slate-600 truncate">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                      <span className="font-semibold text-[11px] truncate">
                         Live ISO A4 Preview — {activeDoc.docNumber}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() => setPreviewZoom((z) => Math.max(55, z - 10))}
-                        className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
-                        title="Zoom Out"
+                    <div className="flex items-center gap-3 shrink-0">
+                      {/* Document Font Size Control */}
+                      <div
+                        className="flex items-center gap-1 bg-white border border-slate-300 rounded px-1.5 py-0.5"
+                        title="Adjust Document Font Size (applies to Preview, Print/PDF, Word & HTML)"
                       >
-                        <ZoomOut className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="font-mono text-[11px] font-bold text-slate-700 w-10 text-center">
-                        {previewZoom}%
-                      </span>
-                      <button
-                        onClick={() => setPreviewZoom((z) => Math.min(115, z + 10))}
-                        className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
-                        title="Zoom In"
-                      >
-                        <ZoomIn className="w-3.5 h-3.5" />
-                      </button>
+                        <Type className="w-3 h-3 text-[#FF8400]" />
+                        <button
+                          onClick={() => setFontScale((s) => Math.max(80, s - 5))}
+                          className="px-1 text-[10.5px] font-bold text-slate-600 hover:text-[#FF8400] cursor-pointer"
+                          title="Decrease Font Size"
+                        >
+                          A-
+                        </button>
+                        <button
+                          onClick={() => setFontScale(100)}
+                          className="font-mono text-[10px] font-bold text-[#14181F] w-9 text-center hover:text-[#FF8400] cursor-pointer"
+                          title="Reset Font Size to 100%"
+                        >
+                          {fontScale}%
+                        </button>
+                        <button
+                          onClick={() => setFontScale((s) => Math.min(135, s + 5))}
+                          className="px-1 text-[10.5px] font-bold text-slate-600 hover:text-[#FF8400] cursor-pointer"
+                          title="Increase Font Size"
+                        >
+                          A+
+                        </button>
+                      </div>
+
+                      {/* Page Zoom Control */}
+                      <div className="flex items-center gap-1 border-l border-slate-300 pl-2.5">
+                        <button
+                          onClick={() => setPreviewZoom((z) => Math.max(55, z - 10))}
+                          className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
+                          title="Zoom Out"
+                        >
+                          <ZoomOut className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="font-mono text-[11px] font-bold text-slate-700 w-10 text-center">
+                          {previewZoom}%
+                        </span>
+                        <button
+                          onClick={() => setPreviewZoom((z) => Math.min(115, z + 10))}
+                          className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
+                          title="Zoom In"
+                        >
+                          <ZoomIn className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -575,7 +624,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                           width: '210mm',
                         }}
                       >
-                        <SOPDocumentPreview sop={activeDoc} />
+                        <SOPDocumentPreview sop={activeDoc} fontScale={fontScale} />
                       </div>
                     </div>
                   </div>
@@ -598,9 +647,9 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
       {/* ========================================================= */}
       <div className="hidden print-only-container">
         {viewMode === 'guide' ? (
-          <UserGuidePreview sop={activeDoc} guide={activeGuide} />
+          <UserGuidePreview sop={activeDoc} guide={activeGuide} fontScale={fontScale} />
         ) : (
-          <SOPDocumentPreview sop={activeDoc} />
+          <SOPDocumentPreview sop={activeDoc} fontScale={fontScale} />
         )}
       </div>
     </div>
