@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   GuideDesignConfig,
   GuidePageImage,
@@ -72,6 +72,12 @@ export default function UserGuideStudio({
   const design = resolveGuideDesign(guide.design);
   const dims = getResolvedPageDimensions(design);
   const pageImages = guide.pageImages || {};
+
+  // Auto-fit preview zoom cleanly whenever paper width changes (A4 -> A3 -> A5 -> Custom)
+  useEffect(() => {
+    const ideal = Math.min(82, Math.max(42, Math.round((210 / dims.widthMm) * 68)));
+    setZoom(ideal);
+  }, [dims.widthMm]);
 
   const update = <K extends keyof UserGuideData>(key: K, val: UserGuideData[K]) => {
     onChangeGuide({ ...guide, [key]: val });
@@ -846,8 +852,8 @@ export default function UserGuideStudio({
         </div>
 
         {/* Dynamic Multi-Size Scaled Preview Viewport */}
-        <div className="flex-1 overflow-auto p-4 sm:p-6 flex justify-center items-start">
-          <div style={{ width: `calc(${dims.widthMm}mm * ${zoom / 100})` }}>
+        <div className="flex-1 overflow-auto p-4 sm:p-6">
+          <div className="mx-auto" style={{ width: `calc(${dims.widthMm}mm * ${zoom / 100})` }}>
             <div
               style={{
                 transform: `scale(${zoom / 100})`,
