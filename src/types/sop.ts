@@ -74,6 +74,28 @@ export interface RevisionEntry {
   summary: string;
 }
 
+export type SkillLevel = 'L1 — New Operator / Beginner' | 'L2 — Certified Technician' | 'L3 — Field Service Engineer';
+
+export interface GuideFAQ {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface UserGuideData {
+  guideTitle: string;
+  tagline: string;
+  audience: string;
+  skillLevel: SkillLevel;
+  welcomeNote: string;
+  dos: string[];
+  donts: string[];
+  stepTips: Record<string, string>;
+  faqs: GuideFAQ[];
+  supportContact: string;
+  lastSyncedAt: string;
+}
+
 export interface SOPDocument {
   id: string;
   docNumber: string;
@@ -102,6 +124,7 @@ export interface SOPDocument {
   steps: SOPStep[];
   troubleshooting: TroubleshootingRow[];
   revisionHistory: RevisionEntry[];
+  userGuide?: UserGuideData;
   updatedAt: string;
 }
 

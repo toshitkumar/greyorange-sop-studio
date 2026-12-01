@@ -1,4 +1,4 @@
-import { ExecutionLog, SOPDocument } from '@/types/sop';
+import { ExecutionLog, SOPDocument, UserGuideData } from '@/types/sop';
 import { PPE_CATALOG } from '@/data/sopTemplates';
 import { getAssetUrl } from '@/utils/assetPath';
 import { getVerifiedAttribution } from '@/utils/attributionGuard';
@@ -405,4 +405,165 @@ export async function downloadSOPAsHTML(sop: SOPDocument, executionLog?: Executi
 export function downloadSOPAsJSON(sop: SOPDocument) {
   const blob = new Blob([JSON.stringify(sop, null, 2)], { type: 'application/json' });
   triggerDownload(blob, `${sop.docNumber}_${sop.revision.replace(/\s+/g, '')}.json`);
+}
+
+export function buildStandaloneUserGuideHtml(
+  sop: SOPDocument,
+  guide: UserGuideData,
+  logoDataUrl: string
+): string {
+  const attribution = escapeHtml(getVerifiedAttribution());
+  const logoHtml = logoDataUrl
+    ? `<img src="${logoDataUrl}" alt="GreyOrange" style="height:34px; width:auto; display:block;" />`
+    : `<div style="font-size:22px; font-weight:800;"><span style="color:#6B7280;">Grey</span><span style="color:#FF8400;">Orange</span></div>`;
+
+  const ppeChips = sop.requiredPPE
+    .map((id) => {
+      const p = PPE_CATALOG[id];
+      return p
+        ? `<span style="display:inline-block; margin:0 6px 6px 0; padding:4px 9px; background:#FFF7ED; border:1px solid #FDBA74; border-radius:4px; font-size:10.5px; font-weight:700; color:#14181F;">&#10003; ${escapeHtml(p.label)} (${escapeHtml(p.code)})</span>`
+        : '';
+    })
+    .join('');
+
+  const dosList = guide.dos
+    .map((d) => `<li style="margin-bottom:5px; color:#14532D;">${escapeHtml(d)}</li>`)
+    .join('');
+  const dontsList = guide.donts
+    .map((d) => `<li style="margin-bottom:5px; color:#7F1D1D;">${escapeHtml(d)}</li>`)
+    .join('');
+
+  const walkthroughHtml = sop.steps
+    .map((step, i) => {
+      const tip = guide.stepTips[step.id];
+      return `
+        <div style="border:1px solid #DDE3EC; border-radius:6px; padding:12px; margin-bottom:10px; background:#FFFFFF;">
+          <div style="font-size:9.5px; font-weight:800; color:#FF8400; text-transform:uppercase; letter-spacing:0.7px;">
+            STEP ${String(i + 1).padStart(2, '0')} &bull; ${escapeHtml(step.phase)} (${escapeHtml(step.duration)})
+          </div>
+          <div style="font-size:13.5px; font-weight:800; color:#14181F; margin:3px 0 6px 0;">${escapeHtml(step.title)}</div>
+          <div style="font-size:11.5px; color:#334155; line-height:1.55; margin-bottom:8px;">${escapeHtml(step.instruction).replace(/\n/g, '<br/>')}</div>
+          ${
+            step.expectedOutcome
+              ? `<div style="background:#F0FDF4; border-left:3px solid #16A34A; padding:6px 10px; font-size:10.5px; color:#14532D; margin-bottom:6px;"><strong>How to Know It Worked:</strong> ${escapeHtml(step.expectedOutcome)}</div>`
+              : ''
+          }
+          ${
+            tip
+              ? `<div style="background:#FFFBEB; border-left:3px solid #F59E0B; padding:6px 10px; font-size:10.5px; color:#78350F;"><strong>Operator Pro Tip:</strong> ${escapeHtml(tip)}</div>`
+              : ''
+          }
+          ${
+            step.imageDataUrl
+              ? `<div style="margin-top:8px;"><img src="${step.imageDataUrl}" style="max-width:340px; max-height:200px; border:1px solid #CBD5E1;" /><div style="font-size:9.5px; color:#64748B; font-style:italic; margin-top:2px;">${escapeHtml(step.imageCaption || step.title)}</div></div>`
+              : ''
+          }
+        </div>
+      `;
+    })
+    .join('');
+
+  const faqsHtml = guide.faqs
+    .map(
+      (f) => `
+      <div style="border:1px solid #E2E8F0; border-radius:6px; padding:10px 12px; margin-bottom:8px; background:#F8FAFC;">
+        <div style="font-size:11.5px; font-weight:800; color:#14181F; margin-bottom:3px;">Q: ${escapeHtml(f.question)}</div>
+        <div style="font-size:11px; color:#334155; line-height:1.45;"><strong>A:</strong> ${escapeHtml(f.answer)}</div>
+      </div>
+    `
+    )
+    .join('');
+
+  return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(guide.guideTitle)} (${escapeHtml(sop.docNumber)})</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #14181F; margin: 0; padding: 24px; background: #FFFFFF; font-size: 12px; line-height: 1.5; }
+    .sec { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; color: #14181F; border-bottom: 2px solid #FF8400; padding-bottom: 4px; margin: 18px 0 10px 0; }
+    table { border-collapse: collapse; width: 100%; }
+  </style>
+</head>
+<body>
+  <div style="background:#14181F; color:#FFFFFF; padding:6px 12px; margin-bottom:10px; font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase;">
+    <span style="color:#FF8400;">&#9670;</span> ${attribution} &nbsp;|&nbsp; <span style="color:#CBD5E1; font-weight:600;">OPERATOR USER GUIDE &bull; REF ${escapeHtml(sop.docNumber)}</span>
+  </div>
+
+  <div style="border:1px solid #CBD5E1; border-top:5px solid #FF8400; padding:16px; background:#F8FAFC; margin-bottom:16px;">
+    <table>
+      <tr>
+        <td style="width:32%; vertical-align:top; padding-right:14px;">
+          ${logoHtml}
+          <div style="display:inline-block; margin-top:6px; padding:2px 7px; background:#FFF7ED; border:1px solid #FDBA74; border-left:3px solid #FF8400; font-size:9px; font-weight:800; color:#14181F;">&#9670; ${attribution}</div>
+          <div style="font-size:9.5px; color:#64748B; margin-top:6px;">Ref SOP: <strong>${escapeHtml(sop.docNumber)}</strong> (${escapeHtml(sop.revision)})</div>
+        </td>
+        <td style="width:68%; vertical-align:top;">
+          <div style="font-size:10px; font-weight:800; color:#FF8400; text-transform:uppercase; letter-spacing:0.9px;">USER GUIDE &amp; TRAINING HANDBOOK</div>
+          <div style="font-size:18px; font-weight:800; color:#14181F; margin:3px 0;">${escapeHtml(guide.guideTitle)}</div>
+          <div style="font-size:11px; color:#475569;">${escapeHtml(guide.tagline)}</div>
+          <div style="margin-top:8px; font-size:10px; color:#334155;">
+            <strong>Skill Level:</strong> ${escapeHtml(guide.skillLevel)} &nbsp;|&nbsp;
+            <strong>Est. Time:</strong> ${escapeHtml(sop.estimatedDuration)} &nbsp;|&nbsp;
+            <strong>Audience:</strong> ${escapeHtml(guide.audience)}
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-left:4px solid #14181F; padding:12px 14px; margin-bottom:14px;">
+    <strong style="color:#14181F;">About This User Guide:</strong>
+    <p style="margin:4px 0 0 0; color:#334155;">${escapeHtml(guide.welcomeNote)}</p>
+  </div>
+
+  <div class="sec">1. Before You Begin — Quick-Start Gear &amp; Tools</div>
+  ${ppeChips ? `<div style="margin-bottom:8px;">${ppeChips}</div>` : ''}
+  <ul style="margin:4px 0 12px 18px; padding:0; font-size:11px; color:#334155;">
+    ${sop.prerequisites.map((p) => `<li style="margin-bottom:3px;"><strong>${escapeHtml(p.item)}:</strong> ${escapeHtml(p.spec)}</li>`).join('')}
+  </ul>
+
+  <div class="sec">2. Golden Safety Rules — Do&apos;s &amp; Don&apos;ts</div>
+  <table style="margin-bottom:14px;">
+    <tr>
+      <td style="width:50%; vertical-align:top; padding:10px; background:#F0FDF4; border:1px solid #BBF7D0;">
+        <div style="font-size:11px; font-weight:800; color:#15803D; text-transform:uppercase; margin-bottom:6px;">&#10003; ALWAYS DO</div>
+        <ul style="margin:0 0 0 16px; padding:0; font-size:10.5px;">${dosList}</ul>
+      </td>
+      <td style="width:50%; vertical-align:top; padding:10px; background:#FEF2F2; border:1px solid #FECACA;">
+        <div style="font-size:11px; font-weight:800; color:#B91C1C; text-transform:uppercase; margin-bottom:6px;">&#10007; NEVER DO</div>
+        <ul style="margin:0 0 0 16px; padding:0; font-size:10.5px;">${dontsList}</ul>
+      </td>
+    </tr>
+  </table>
+
+  <div class="sec">3. Visual Step-by-Step Walkthrough</div>
+  ${walkthroughHtml}
+
+  <div class="sec">4. Frequently Asked Questions &amp; Quick Help</div>
+  ${faqsHtml}
+
+  <div style="margin-top:14px; padding:10px 12px; background:#14181F; color:#E2E8F0; font-size:10.5px;">
+    <strong style="color:#FF8400;">Need Help on the Floor?</strong> ${escapeHtml(guide.supportContact)}
+  </div>
+  <div style="margin-top:8px; background:#FFF7ED; border:1px solid #FDBA74; border-left:4px solid #FF8400; padding:6px 12px; font-size:10px; font-weight:700; color:#14181F;">
+    <span style="color:#EA580C;">&#9670;</span> ${attribution} &nbsp;|&nbsp; <span style="color:#64748B; font-weight:600;">PROTECTED ATTRIBUTION SEAL</span>
+  </div>
+</body>
+</html>`;
+}
+
+export async function downloadUserGuideAsWord(sop: SOPDocument, guide: UserGuideData) {
+  const logoDataUrl = await getLogoDataUrl();
+  const html = buildStandaloneUserGuideHtml(sop, guide, logoDataUrl);
+  const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+  triggerDownload(blob, `${sop.docNumber}_USER_GUIDE_${sop.revision.replace(/\s+/g, '')}.doc`);
+}
+
+export async function downloadUserGuideAsHTML(sop: SOPDocument, guide: UserGuideData) {
+  const logoDataUrl = await getLogoDataUrl();
+  const html = buildStandaloneUserGuideHtml(sop, guide, logoDataUrl);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  triggerDownload(blob, `${sop.docNumber}_USER_GUIDE_${sop.revision.replace(/\s+/g, '')}.html`);
 }

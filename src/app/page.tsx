@@ -1,18 +1,23 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
-import { SOPDocument } from '@/types/sop';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { SOPDocument, UserGuideData } from '@/types/sop';
 import { SOP_TEMPLATES, createBlankSOP } from '@/data/sopTemplates';
 import SOPEditor from '@/components/SOPEditor';
 import SOPDocumentPreview from '@/components/SOPDocumentPreview';
 import FieldRunnerView from '@/components/FieldRunnerView';
+import UserGuideStudio from '@/components/UserGuideStudio';
+import UserGuidePreview from '@/components/UserGuidePreview';
 import ProtectedAttribution from '@/components/ProtectedAttribution';
 import AuthGate from '@/components/AuthGate';
 import {
   downloadSOPAsWord,
   downloadSOPAsHTML,
   downloadSOPAsJSON,
+  downloadUserGuideAsWord,
+  downloadUserGuideAsHTML,
 } from '@/utils/exportSop';
+import { generateUserGuideFromSOP } from '@/utils/userGuideGenerator';
 import { getAssetUrl } from '@/utils/assetPath';
 import {
   Plus,
@@ -36,11 +41,12 @@ import {
   ZoomIn,
   ZoomOut,
   Lock,
+  BookOpen,
 } from 'lucide-react';
 
 const STORAGE_KEY = 'greyorange_sop_studio_docs_v1';
 
-type ViewMode = 'split' | 'editor' | 'preview' | 'runner';
+type ViewMode = 'split' | 'editor' | 'preview' | 'guide' | 'runner';
 
 export default function GreyOrangeSOPStudioPage() {
   return <AuthGate>{(onLock) => <GreyOrangeSOPStudio onLock={onLock} />}</AuthGate>;
@@ -88,9 +94,22 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
 
   const activeDoc = docs.find((d) => d.id === activeId) || docs[0];
 
+  const activeGuide = useMemo<UserGuideData>(
+    () => activeDoc.userGuide || generateUserGuideFromSOP(activeDoc),
+    [activeDoc]
+  );
+
   const handleUpdateActiveDoc = (updated: SOPDocument) => {
     setSaveBanner('Saving...');
     setDocs((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+  };
+
+  const handleUpdateActiveGuide = (updatedGuide: UserGuideData) => {
+    handleUpdateActiveDoc({
+      ...activeDoc,
+      userGuide: updatedGuide,
+      updatedAt: new Date().toISOString(),
+    });
   };
 
   const handleCreateNew = () => {
@@ -222,6 +241,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                 { id: 'split', label: 'Split Studio', icon: <Columns className="w-3.5 h-3.5" /> },
                 { id: 'editor', label: 'Editor', icon: <Edit3 className="w-3.5 h-3.5" /> },
                 { id: 'preview', label: 'A4 Preview', icon: <Eye className="w-3.5 h-3.5" /> },
+                { id: 'guide', label: 'User Guide', icon: <BookOpen className="w-3.5 h-3.5" /> },
                 {
                   id: 'runner',
                   label: 'Field Checklist',
@@ -277,18 +297,34 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
             </button>
 
             <button
-              onClick={() => downloadSOPAsHTML(activeDoc)}
+              onClick={() =>
+                viewMode === 'guide'
+                  ? downloadUserGuideAsHTML(activeDoc, activeGuide)
+                  : downloadSOPAsHTML(activeDoc)
+              }
               className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition-colors cursor-pointer"
-              title="Download Standalone Offline HTML"
+              title={
+                viewMode === 'guide'
+                  ? 'Download Standalone User Guide HTML'
+                  : 'Download Standalone Offline SOP HTML'
+              }
             >
               <FileCode2 className="w-3.5 h-3.5 text-sky-400" />
               <span>HTML</span>
             </button>
 
             <button
-              onClick={() => downloadSOPAsWord(activeDoc)}
+              onClick={() =>
+                viewMode === 'guide'
+                  ? downloadUserGuideAsWord(activeDoc, activeGuide)
+                  : downloadSOPAsWord(activeDoc)
+              }
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-white text-[11px] font-semibold border border-slate-600 transition-colors cursor-pointer"
-              title="Export Editable Microsoft Word (.doc)"
+              title={
+                viewMode === 'guide'
+                  ? 'Export Editable User Guide Word (.doc)'
+                  : 'Export Editable SOP Word (.doc)'
+              }
             >
               <FileText className="w-3.5 h-3.5 text-[#FF8400]" />
               <span>Word</span>
@@ -297,10 +333,14 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
             <button
               onClick={() => window.print()}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FF8400] hover:bg-[#E06D00] text-white text-[11px] font-bold shadow-sm transition-colors cursor-pointer"
-              title="Print or Save as Controlled A4 PDF"
+              title={
+                viewMode === 'guide'
+                  ? 'Print or Save User Guide as A4 PDF'
+                  : 'Print or Save Controlled SOP as A4 PDF'
+              }
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Print / PDF</span>
+              <span>{viewMode === 'guide' ? 'Guide PDF' : 'Print / PDF'}</span>
             </button>
 
             <button
@@ -321,6 +361,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
               { id: 'split', label: 'Split' },
               { id: 'editor', label: 'Editor' },
               { id: 'preview', label: 'A4 Preview' },
+              { id: 'guide', label: 'User Guide' },
               { id: 'runner', label: 'Field Checklist' },
             ] as const
           ).map((m) => (
@@ -462,6 +503,13 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
             <div className="flex-1 overflow-y-auto bg-[#EEF1F6]">
               <FieldRunnerView key={activeDoc.id} sop={activeDoc} />
             </div>
+          ) : viewMode === 'guide' ? (
+            <UserGuideStudio
+              key={activeDoc.id}
+              sop={activeDoc}
+              guide={activeGuide}
+              onChangeGuide={handleUpdateActiveGuide}
+            />
           ) : (
             <>
               {/* Editor Pane */}
@@ -546,10 +594,14 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
       </div>
 
       {/* ========================================================= */}
-      {/* DEDICATED PRINT-ONLY A4 SHEET (Always renders crisp full A4 on Ctrl+P / Save PDF) */}
+      {/* DEDICATED PRINT-ONLY A4 SHEET (Prints User Guide in Guide mode, SOP otherwise) */}
       {/* ========================================================= */}
       <div className="hidden print-only-container">
-        <SOPDocumentPreview sop={activeDoc} />
+        {viewMode === 'guide' ? (
+          <UserGuidePreview sop={activeDoc} guide={activeGuide} />
+        ) : (
+          <SOPDocumentPreview sop={activeDoc} />
+        )}
       </div>
     </div>
   );
