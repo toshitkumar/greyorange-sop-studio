@@ -8,8 +8,13 @@ import {
   GuideChapterHeading,
   GuideContentBlock,
   GuideDesignConfig,
+  GuideElementTextStyle,
+  GuideFrameConfig,
+  GuideFrameStyle,
   GuidePageImage,
   GuidePageKey,
+  GuideTextAlign,
+  GuideTextWeight,
   ImageAlign,
   PPEItemId,
   PageOrientation,
@@ -22,6 +27,7 @@ import {
 import { PPE_CATALOG } from '@/data/sopTemplates';
 import {
   DEFAULT_GUIDE_DESIGN,
+  DEFAULT_GUIDE_FRAME,
   PAGE_SIZE_DIMENSIONS_MM,
   generateUserGuideFromSOP,
   getResolvedPageDimensions,
@@ -53,12 +59,17 @@ import {
   SlidersHorizontal,
   FilePlus2,
   AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
   List,
   AlertCircle,
   Eye,
   Edit3,
   PanelLeftClose,
   PanelLeftOpen,
+  Square,
+  MousePointerClick,
 } from 'lucide-react';
 
 interface UserGuideStudioProps {
@@ -171,6 +182,7 @@ export default function UserGuideStudio({
   onChangeSop,
 }: UserGuideStudioProps) {
   const [selectedPage, setSelectedPage] = useState<GuidePageKey>('cover');
+  const [selectedText, setSelectedText] = useState<{ key: string; label: string } | null>(null);
   const [editorOpen, setEditorOpen] = useState<boolean>(true);
   const [showStylePanel, setShowStylePanel] = useState<boolean>(false);
   const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit');
@@ -334,6 +346,36 @@ export default function UserGuideStudio({
         [key]: val,
       },
     });
+  };
+
+  const updateFrame = (patch: Partial<GuideFrameConfig>) => {
+    updateDesign('frame', {
+      ...(design.frame || DEFAULT_GUIDE_FRAME),
+      ...patch,
+    });
+  };
+
+  const activeTextStyle: GuideElementTextStyle = selectedText
+    ? guide.textStyles?.[selectedText.key] || {}
+    : {};
+
+  const updateSelectedTextStyle = (patch: Partial<GuideElementTextStyle>) => {
+    if (!selectedText) return;
+    const prev = guide.textStyles || {};
+    updateGuide('textStyles', {
+      ...prev,
+      [selectedText.key]: {
+        ...(prev[selectedText.key] || {}),
+        ...patch,
+      },
+    });
+  };
+
+  const resetSelectedTextStyle = () => {
+    if (!selectedText || !guide.textStyles) return;
+    const next = { ...guide.textStyles };
+    delete next[selectedText.key];
+    updateGuide('textStyles', next);
   };
 
   const handlePageImageUpload = (slot: BuiltInGuidePageKey, file: File) => {
@@ -976,6 +1018,113 @@ export default function UserGuideStudio({
                     </div>
                   </div>
                 )}
+              </div>
+
+              <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-3">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#14181F] flex items-center gap-1.5">
+                  <Square className="w-3.5 h-3.5 text-[#FF8400]" />
+                  Page Frame &amp; Default Alignment
+                </div>
+
+                <div>
+                  <label className={labelClass}>Frame / Border Style</label>
+                  <div className="grid grid-cols-5 gap-1">
+                    {(
+                      [
+                        { id: 'none', label: 'None' },
+                        { id: 'editorial', label: 'Editorial' },
+                        { id: 'double', label: 'Double' },
+                        { id: 'bold', label: 'Bold' },
+                        { id: 'brackets', label: 'Corners' },
+                      ] as { id: GuideFrameStyle; label: string }[]
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => updateFrame({ style: f.id })}
+                        className={`py-1.5 px-1 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                          (design.frame?.style || 'editorial') === f.id
+                            ? 'bg-[#16263E] text-white border-[#FF8400]'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {design.frame?.style !== 'none' && (
+                  <div className="grid grid-cols-12 gap-2.5 items-center pt-1">
+                    <label className="col-span-4 flex items-center gap-1.5 p-1.5 rounded border border-slate-200 bg-white cursor-pointer">
+                      <input
+                        type="color"
+                        value={design.frame?.color || '#FF8400'}
+                        onChange={(e) => updateFrame({ color: e.target.value })}
+                        className="w-5 h-5 rounded border-0 cursor-pointer shrink-0 bg-transparent"
+                      />
+                      <span className="text-[10px] font-bold text-[#14181F] truncate">Color</span>
+                    </label>
+                    <div className="col-span-4">
+                      <div className="flex justify-between text-[9.5px] font-semibold text-slate-600">
+                        <span>Width</span>
+                        <span className="font-mono text-[#FF8400]">{design.frame?.thicknessPx ?? 2}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={6}
+                        step={1}
+                        value={design.frame?.thicknessPx ?? 2}
+                        onChange={(e) => updateFrame({ thicknessPx: Number(e.target.value) })}
+                        className="w-full accent-[#FF8400] cursor-pointer"
+                      />
+                    </div>
+                    <div className="col-span-4">
+                      <div className="flex justify-between text-[9.5px] font-semibold text-slate-600">
+                        <span>Inset</span>
+                        <span className="font-mono text-[#FF8400]">{design.frame?.insetMm ?? 4}mm</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={10}
+                        step={1}
+                        value={design.frame?.insetMm ?? 4}
+                        onChange={(e) => updateFrame({ insetMm: Number(e.target.value) })}
+                        className="w-full accent-[#FF8400] cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className={labelClass}>Default Text Alignment (Overall)</label>
+                  <div className="grid grid-cols-4 gap-1 bg-white border border-slate-300 rounded-md p-0.5">
+                    {(
+                      [
+                        { id: 'left', label: 'Left', icon: <AlignLeft className="w-3.5 h-3.5" /> },
+                        { id: 'center', label: 'Center', icon: <AlignCenter className="w-3.5 h-3.5" /> },
+                        { id: 'right', label: 'Right', icon: <AlignRight className="w-3.5 h-3.5" /> },
+                        { id: 'justify', label: 'Justify', icon: <AlignJustify className="w-3.5 h-3.5" /> },
+                      ] as { id: GuideTextAlign; label: string; icon: React.ReactNode }[]
+                    ).map((al) => (
+                      <button
+                        key={al.id}
+                        type="button"
+                        onClick={() => updateDesign('defaultAlign', al.id)}
+                        className={`py-1.5 rounded text-[10.5px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                          (design.defaultAlign || 'left') === al.id
+                            ? 'bg-[#16263E] text-white'
+                            : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {al.icon}
+                        {al.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-3">
@@ -2021,6 +2170,175 @@ export default function UserGuideStudio({
           </div>
         </div>
 
+        {/* ========================================================= */}
+        {/* DIRECT SELECTED-TEXT FORMATTER BAR (Size, Align, Weight, Color) */}
+        {/* ========================================================= */}
+        {selectedText ? (
+          <div className="bg-[#16263E] text-white px-2.5 py-1.5 border-b border-slate-700 flex flex-wrap items-center justify-between gap-1.5 text-[10.5px] shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FF8400] text-white text-[10px] font-extrabold shrink-0 max-w-[135px] truncate">
+                <MousePointerClick className="w-3 h-3 shrink-0" />
+                <span className="truncate">{selectedText.label}</span>
+              </span>
+
+              {/* Particular Text Font Size */}
+              <div className="flex items-center gap-0.5 bg-slate-900/70 border border-slate-600 rounded px-1 py-0.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSelectedTextStyle({
+                      fontSizePct: Math.max(60, (activeTextStyle.fontSizePct ?? 100) - 5),
+                    })
+                  }
+                  className="px-1 font-bold text-slate-200 hover:text-[#FF8400] cursor-pointer"
+                >
+                  A-
+                </button>
+                <span className="font-mono text-[10px] font-bold text-[#FF8400] w-8 text-center">
+                  {activeTextStyle.fontSizePct ?? 100}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSelectedTextStyle({
+                      fontSizePct: Math.min(220, (activeTextStyle.fontSizePct ?? 100) + 5),
+                    })
+                  }
+                  className="px-1 font-bold text-slate-200 hover:text-[#FF8400] cursor-pointer"
+                >
+                  A+
+                </button>
+                <input
+                  type="range"
+                  min={60}
+                  max={220}
+                  step={5}
+                  value={activeTextStyle.fontSizePct ?? 100}
+                  onChange={(e) =>
+                    updateSelectedTextStyle({ fontSizePct: Number(e.target.value) })
+                  }
+                  className="w-14 accent-[#FF8400] cursor-pointer ml-0.5 hidden 2xl:block"
+                  title="Resize this selected text"
+                />
+              </div>
+
+              {/* Particular Text Alignment */}
+              <div className="flex items-center gap-0.5 bg-slate-900/70 border border-slate-600 rounded p-0.5">
+                {(
+                  [
+                    { id: 'left', icon: <AlignLeft className="w-3 h-3" /> },
+                    { id: 'center', icon: <AlignCenter className="w-3 h-3" /> },
+                    { id: 'right', icon: <AlignRight className="w-3 h-3" /> },
+                    { id: 'justify', icon: <AlignJustify className="w-3 h-3" /> },
+                  ] as { id: GuideTextAlign; icon: React.ReactNode }[]
+                ).map((al) => (
+                  <button
+                    key={al.id}
+                    type="button"
+                    onClick={() => updateSelectedTextStyle({ align: al.id })}
+                    className={`p-1 rounded cursor-pointer transition-colors ${
+                      (activeTextStyle.align || design.defaultAlign || 'left') === al.id
+                        ? 'bg-[#FF8400] text-white'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-700'
+                    }`}
+                    title={`Align ${al.id}`}
+                  >
+                    {al.icon}
+                  </button>
+                ))}
+              </div>
+
+              {/* Weight Quick Toggle */}
+              <div className="hidden xl:flex items-center gap-0.5 bg-slate-900/70 border border-slate-600 rounded p-0.5">
+                {(
+                  [
+                    { id: 'normal', label: 'N' },
+                    { id: 'bold', label: 'B' },
+                    { id: 'black', label: 'H' },
+                  ] as { id: GuideTextWeight; label: string }[]
+                ).map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => updateSelectedTextStyle({ fontWeight: w.id })}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                      activeTextStyle.fontWeight === w.id
+                        ? 'bg-[#FF8400] text-white'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                    title={`Weight: ${w.id}`}
+                  >
+                    {w.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Color Swatches + Custom Color */}
+              <div className="flex items-center gap-1 pl-0.5">
+                {['#FF8400', '#16263E', '#475569', '#FFFFFF'].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => updateSelectedTextStyle({ color: c })}
+                    className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${
+                      activeTextStyle.color === c ? 'ring-2 ring-[#FF8400] border-white' : 'border-slate-500'
+                    }`}
+                    style={{ backgroundColor: c }}
+                    title={`Set text color ${c}`}
+                  />
+                ))}
+                <input
+                  type="color"
+                  value={activeTextStyle.color || '#16263E'}
+                  onChange={(e) => updateSelectedTextStyle({ color: e.target.value })}
+                  className="w-4 h-4 rounded border-0 cursor-pointer bg-transparent"
+                  title="Custom color for selected text"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={resetSelectedTextStyle}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold cursor-pointer"
+                title="Reset styling on this text"
+              >
+                <RotateCcw className="w-3 h-3" /> Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedText(null)}
+                className="p-0.5 rounded bg-slate-800 hover:bg-[#FF8400] text-slate-200 hover:text-white cursor-pointer"
+                title="Deselect text"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-[#EFF3F8] border-b border-slate-300 px-3 py-1.5 flex items-center justify-between gap-2 text-[10.5px] text-slate-600 shrink-0">
+            <span className="flex items-center gap-1.5 truncate">
+              <MousePointerClick className="w-3.5 h-3.5 text-[#FF8400] shrink-0" />
+              <span className="truncate">
+                <strong>Direct Edit:</strong> Click any text below to resize, align &amp; color it — or drag to select text.
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setEditorOpen(true);
+                setShowStylePanel(true);
+                setMobilePane('edit');
+              }}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white hover:bg-[#16263E] hover:text-white border border-slate-300 text-[#16263E] font-bold cursor-pointer transition-colors shrink-0"
+            >
+              <Square className="w-3 h-3 text-[#FF8400]" />
+              Frame: <span className="capitalize">{design.frame?.style || 'editorial'}</span>
+            </button>
+          </div>
+        )}
+
         {/* Dynamic Multi-Size Scaled Preview Viewport */}
         <div ref={previewContainerRef} className="flex-1 overflow-auto p-4 sm:p-6">
           <div className="mx-auto" style={{ width: `calc(${dims.widthMm}mm * ${zoom / 100})` }}>
@@ -2036,7 +2354,15 @@ export default function UserGuideStudio({
                 guide={guide}
                 fontScale={fontScale}
                 activePage={showStylePanel ? undefined : selectedPage}
-                onSelectPage={(p) => handleSelectPage(p, false)}
+                selectedTextKey={selectedText?.key || null}
+                onSelectPage={(p) => {
+                  setSelectedText(null);
+                  handleSelectPage(p, false);
+                }}
+                onSelectText={(key, label, pageKey) => {
+                  setSelectedText({ key, label });
+                  if (pageKey) setSelectedPage(pageKey);
+                }}
               />
             </div>
           </div>

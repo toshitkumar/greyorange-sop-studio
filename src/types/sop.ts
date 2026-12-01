@@ -97,6 +97,26 @@ export interface GuidePageImage {
   maxHeightMm: number;
 }
 
+export type GuideTextAlign = 'left' | 'center' | 'right' | 'justify';
+
+export type GuideTextWeight = 'normal' | 'semibold' | 'bold' | 'black';
+
+export interface GuideElementTextStyle {
+  fontSizePct?: number; // 60 - 220 (100 = default)
+  align?: GuideTextAlign;
+  color?: string;
+  fontWeight?: GuideTextWeight;
+}
+
+export type GuideFrameStyle = 'none' | 'editorial' | 'double' | 'bold' | 'brackets';
+
+export interface GuideFrameConfig {
+  style: GuideFrameStyle;
+  color: string;
+  thicknessPx: number;
+  insetMm: number;
+}
+
 export interface GuideDesignConfig {
   pageSize: PageSizePreset;
   orientation: PageOrientation;
@@ -106,6 +126,9 @@ export interface GuideDesignConfig {
   titleSizePct: number;
   headingSizePct: number;
   bodySizePct: number;
+  // Default Page Alignment & Frame
+  defaultAlign?: GuideTextAlign;
+  frame?: GuideFrameConfig;
   // Granular Colors
   accentColor: string;    // Default GreyOrange #FF8400
   deepBlueColor: string;  // Default Deep Blue #16263E
@@ -177,6 +200,7 @@ export interface UserGuideData {
     chapter4?: GuideContentBlock[];
   };
   customPages?: CustomGuidePage[];
+  textStyles?: Record<string, GuideElementTextStyle>;
   design?: GuideDesignConfig;
   pageImages?: {
     cover?: GuidePageImage;

@@ -455,6 +455,22 @@ export function buildStandaloneUserGuideHtml(
   const headF = (design.headingSizePct / 100) * dims.layoutScale;
   const bodyF = (design.bodySizePct / 100) * dims.layoutScale;
   const sz = (base: number, f: number) => `${Math.round(base * f * 10) / 10}px`;
+  const tsMap = guide.textStyles || {};
+  const ts = (key: string, base: number, f: number, defaultColor: string) => {
+    const st = tsMap[key];
+    const size = sz(base, f * ((st?.fontSizePct ?? 100) / 100));
+    const align = st?.align || design.defaultAlign || 'left';
+    const color = st?.color || defaultColor;
+    const weight = st?.fontWeight ? `font-weight:${st.fontWeight === 'black' ? 900 : st.fontWeight === 'bold' ? 700 : st.fontWeight === 'semibold' ? 600 : 400};` : '';
+    return `font-size:${size}; text-align:${align}; color:${color}; ${weight}`;
+  };
+  const fr = design.frame;
+  const tableFrameBorder =
+    fr && fr.style !== 'none'
+      ? fr.style === 'double'
+        ? `${Math.max(2, fr.thicknessPx)}px double ${fr.color}`
+        : `${fr.style === 'bold' ? Math.max(2, fr.thicknessPx) : Math.max(1, Math.min(2, fr.thicknessPx))}px solid ${fr.color}`
+      : '1px solid #CBD5E1';
 
   const logoHtml = logoDataUrl
     ? `<img src="${logoDataUrl}" alt="GreyOrange" style="height:36px; width:auto; display:block;" />`
@@ -605,16 +621,16 @@ export function buildStandaloneUserGuideHtml(
   </div>
 
   <!-- COVER BLOCK -->
-  <table style="border:1px solid #CBD5E1; margin-bottom:18px; page-break-after:always; break-after:page;">
+  <table style="border:${tableFrameBorder}; margin-bottom:18px; page-break-after:always; break-after:page;">
     <tr>
       <td style="width:84%; padding:22px; vertical-align:top;">
         ${logoHtml}
         <div style="display:inline-block; margin-top:6px; padding:2px 7px; background:#FFF7ED; border:1px solid #FDBA74; border-left:3px solid ${design.accentColor}; font-size:9px; font-weight:800; color:${design.deepBlueColor};">&#9670; ${attribution}</div>
-        <div style="margin-top:18px; font-size:${sz(10, bodyF)}; font-weight:800; letter-spacing:2px; color:${design.greyColor}; text-transform:uppercase;">${escapeHtml(sop.robotCategory)}</div>
-        <div style="font-size:${sz(38, titleF)}; font-weight:900; color:${design.accentColor}; line-height:1; margin-top:4px; text-transform:uppercase;">${escapeHtml(guide.coverOutlineLabel || 'OPERATOR')}</div>
-        <div style="font-size:${sz(36, titleF)}; font-weight:900; color:${design.titleColor}; line-height:1.05;">${escapeHtml(guide.coverMainLabel || 'User Guide')}</div>
-        <div style="font-size:${sz(16, titleF)}; font-weight:800; color:${design.titleColor}; margin-top:10px;">${escapeHtml(guide.guideTitle)}</div>
-        <div style="font-size:${sz(11, bodyF)}; color:${design.bodyColor}; margin-top:4px;">${escapeHtml(guide.tagline)}</div>
+        <div style="margin-top:18px; font-weight:800; letter-spacing:2px; text-transform:uppercase; ${ts('cover.eyebrow', 10, bodyF, design.greyColor)}">${escapeHtml(sop.robotCategory)}</div>
+        <div style="font-weight:900; line-height:1; margin-top:4px; text-transform:uppercase; ${ts('cover.outline', 38, titleF, design.accentColor)}">${escapeHtml(guide.coverOutlineLabel || 'OPERATOR')}</div>
+        <div style="font-weight:900; line-height:1.05; ${ts('cover.main', 36, titleF, design.titleColor)}">${escapeHtml(guide.coverMainLabel || 'User Guide')}</div>
+        <div style="font-weight:800; margin-top:10px; ${ts('cover.title', 16, titleF, design.titleColor)}">${escapeHtml(guide.guideTitle)}</div>
+        <div style="margin-top:4px; ${ts('cover.tagline', 11, bodyF, design.bodyColor)}">${escapeHtml(guide.tagline)}</div>
         ${renderGuidePageImgHtml(imgs.cover, design.accentColor)}
       </td>
       <td style="width:16%; background:${design.deepBlueColor}; color:#FFFFFF; text-align:center; vertical-align:middle; padding:12px;">
@@ -631,22 +647,21 @@ export function buildStandaloneUserGuideHtml(
             <td style="width:33%;"><strong>Safety Class:</strong> ${escapeHtml(sop.classification)}</td>
           </tr>
         </table>
-        <div style="padding:0 12px 12px 12px;">${renderBlocksHtml(guide.extraBlocks?.chapter2)}</div>
       </td>
     </tr>
   </table>
 
   <!-- CHAPTER 01: OVERVIEW & GEAR -->
-  <table style="border:1px solid #CBD5E1; margin-bottom:16px; page-break-after:always; break-after:page;">
+  <table style="border:${tableFrameBorder}; margin-bottom:16px; page-break-after:always; break-after:page;">
     <tr>
       <td style="width:30%; background:${design.deepBlueColor}; color:#FFFFFF; padding:18px; vertical-align:top;">
         <div style="font-size:${sz(44, headF)}; font-weight:900; color:${design.accentColor}; line-height:1;">01</div>
-        <div style="font-size:${sz(18, headF)}; font-weight:800; margin-top:14px; line-height:1.2;">${escapeHtml(guide.chapters?.chapter1?.title || 'Guide Overview & Preparation')}</div>
+        <div style="font-weight:800; margin-top:14px; line-height:1.2; ${ts('ch1.title', 18, headF, '#FFFFFF')}">${escapeHtml(guide.chapters?.chapter1?.title || 'Guide Overview & Preparation')}</div>
       </td>
       <td style="width:2%; background:${design.accentColor};"></td>
       <td style="width:68%; padding:0; vertical-align:top;">
         <div style="padding:16px;">
-          <p style="margin:0 0 10px 0; color:${design.bodyColor}; font-size:${sz(11, bodyF)};">${escapeHtml(guide.welcomeNote)}</p>
+          <p style="margin:0 0 10px 0; ${ts('ch1.welcome', 11, bodyF, design.bodyColor)}">${escapeHtml(guide.welcomeNote)}</p>
           <div style="font-size:${sz(10, headF)}; font-weight:800; color:${design.headingColor}; text-transform:uppercase; margin-bottom:4px;">Required Tools &amp; Prerequisites</div>
           <ul style="margin:0 0 8px 16px; padding:0; font-size:${sz(10.5, bodyF)}; color:${design.bodyColor};">
             ${sop.prerequisites.map((p) => `<li style="margin-bottom:3px;"><strong style="color:${design.headingColor};">${escapeHtml(p.item)}:</strong> ${escapeHtml(p.spec)}</li>`).join('')}

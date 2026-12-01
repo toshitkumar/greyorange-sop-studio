@@ -1,4 +1,11 @@
-import { GuideDesignConfig, PageSizePreset, SOPDocument, UserGuideData } from '@/types/sop';
+import { GuideDesignConfig, GuideFrameConfig, PageSizePreset, SOPDocument, UserGuideData } from '@/types/sop';
+
+export const DEFAULT_GUIDE_FRAME: GuideFrameConfig = {
+  style: 'editorial',
+  color: '#FF8400',
+  thicknessPx: 2,
+  insetMm: 4,
+};
 
 export const PAGE_SIZE_DIMENSIONS_MM: Record<
   Exclude<PageSizePreset, 'Custom'>,
@@ -21,6 +28,8 @@ export const DEFAULT_GUIDE_DESIGN: GuideDesignConfig = {
   titleSizePct: 100,
   headingSizePct: 100,
   bodySizePct: 100,
+  defaultAlign: 'left',
+  frame: { ...DEFAULT_GUIDE_FRAME },
   accentColor: '#FF8400',
   deepBlueColor: '#16263E',
   greyColor: '#475569',
@@ -33,6 +42,11 @@ export function resolveGuideDesign(design?: Partial<GuideDesignConfig>): GuideDe
   return {
     ...DEFAULT_GUIDE_DESIGN,
     ...(design || {}),
+    defaultAlign: design?.defaultAlign || 'left',
+    frame: {
+      ...DEFAULT_GUIDE_FRAME,
+      ...(design?.frame || {}),
+    },
   };
 }
 
