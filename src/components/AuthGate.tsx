@@ -1,15 +1,16 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   verifyCredentials,
   setAuthorizedSession,
   hasAuthorizedSession,
   clearAuthorizedSession,
 } from '@/utils/authVault';
+import { startAntiInspectGuard } from '@/utils/antiInspectGuard';
 import { getAssetUrl } from '@/utils/assetPath';
 import ProtectedAttribution from '@/components/ProtectedAttribution';
-import { Lock, User, KeyRound, Eye, EyeOff, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Lock, User, KeyRound, Eye, EyeOff, ShieldCheck, AlertCircle, ShieldAlert, RotateCcw } from 'lucide-react';
 
 interface AuthGateProps {
   children: (onLock: () => void) => React.ReactNode;
@@ -26,6 +27,8 @@ export default function AuthGate({ children }: AuthGateProps) {
   const [failedAttempts, setFailedAttempts] = useState<number>(0);
   const [lockoutUntil, setLockoutUntil] = useState<number>(0);
   const [remainingSecs, setRemainingSecs] = useState<number>(0);
+  const [inspectShieldMsg, setInspectShieldMsg] = useState<string>('');
+  const guardContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (hasAuthorizedSession()) {
@@ -34,53 +37,43 @@ export default function AuthGate({ children }: AuthGateProps) {
     setCheckedSession(true);
   }, []);
 
-  // Anti-inspection guard: block F12 / DevTools / View-Source shortcuts + contextmenu,
-  // and immediately log out the active workspace session if an inspect shortcut is triggered.
+  // Anti-inspection + DOM hide guard: blocks DevTools shortcuts/contextmenu, detects active
+  // console/debugger probes, wipes active session & hides workspace markup immediately.
   useEffect(() => {
-    const lockFromSecurity = (reason: string) => {
-      clearAuthorizedSession();
-      setUnlocked(false);
-      setUsername('');
-      setPassword('');
-      setError(reason);
-    };
+    const cleanup = startAntiInspectGuard({
+      onDetect: (reason) => {
+        clearAuthorizedSession();
+        setUnlocked(false);
+        setUsername('');
+        setPassword('');
+        setInspectShieldMsg(reason);
+        setError(reason);
+      },
+    });
+    return cleanup;
+  }, []);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const key = (e.key || '').toUpperCase();
-      const isF12 = e.key === 'F12' || e.keyCode === 123;
-      const isCtrlShiftInspect =
-        (e.ctrlKey || e.metaKey) &&
-        e.shiftKey &&
-        (key === 'I' || key === 'J' || key === 'C' || key === 'K');
-      const isMacAltInspect =
-        e.metaKey && e.altKey && (key === 'I' || key === 'J' || key === 'C' || key === 'U');
-      const isViewSource = (e.ctrlKey || e.metaKey) && !e.shiftKey && key === 'U';
+  // Anti-DOM-tampering guard on the Auth/Studio root wrapper: catches Elements-tab style/node tampering
+  useEffect(() => {
+    const el = guardContainerRef.current;
+    if (!el || typeof MutationObserver === 'undefined') return;
 
-      if (isF12 || isCtrlShiftInspect || isMacAltInspect || isViewSource) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (hasAuthorizedSession()) {
-          lockFromSecurity(
-            'Security Policy: Developer inspection shortcut blocked — session automatically locked.'
-          );
-        } else {
-          setError('Developer inspection shortcuts are disabled on this protected portal.');
-        }
+    const enforceVisibility = () => {
+      const cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.5) {
+        el.style.setProperty('display', 'block', 'important');
+        el.style.setProperty('visibility', 'visible', 'important');
+        el.style.setProperty('opacity', '1', 'important');
+        clearAuthorizedSession();
+        setUnlocked(false);
+        setInspectShieldMsg('Security Policy: DOM tampering blocked — workspace hidden and session locked.');
       }
     };
 
-    const handleContextMenu = (e: MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-    };
-
-    window.addEventListener('keydown', handleKeyDown, true);
-    window.addEventListener('contextmenu', handleContextMenu, true);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown, true);
-      window.removeEventListener('contextmenu', handleContextMenu, true);
-    };
-  }, []);
+    const obs = new MutationObserver(() => enforceVisibility());
+    obs.observe(el, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    return () => obs.disconnect();
+  }, [unlocked, checkedSession]);
 
   useEffect(() => {
     if (!lockoutUntil) return;
@@ -148,12 +141,53 @@ export default function AuthGate({ children }: AuthGateProps) {
     );
   }
 
+  if (inspectShieldMsg) {
+    return (
+      <div
+        ref={guardContainerRef}
+        className="min-h-screen flex flex-col bg-[#090C11] text-white"
+      >
+        <ProtectedAttribution variant="app-top" />
+        <main className="flex-1 flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-[#14181F] border border-red-500/40 border-t-4 border-t-red-500 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+            <div className="w-12 h-12 rounded-full bg-red-500/15 border border-red-500/40 text-red-400 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-6 h-6" />
+            </div>
+            <h1 className="text-base font-extrabold text-white tracking-tight">
+              Protected Workspace Hidden &amp; Locked
+            </h1>
+            <p className="text-xs text-red-200 leading-relaxed">{inspectShieldMsg}</p>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              Close browser Developer Tools / Console, then click below to return cleanly to authorized login.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setInspectShieldMsg('');
+                setError('');
+              }}
+              className="w-full py-2.5 px-4 rounded-lg bg-[#FF8400] hover:bg-[#E06D00] text-white text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Return to Sign-In Gate
+            </button>
+          </div>
+        </main>
+        <ProtectedAttribution variant="app-bottom" />
+      </div>
+    );
+  }
+
   if (unlocked) {
-    return <>{children(handleLock)}</>;
+    return (
+      <div ref={guardContainerRef} className="contents">
+        {children(handleLock)}
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0F131A] text-white selection:bg-[#FF8400]/30">
+    <div ref={guardContainerRef} className="min-h-screen flex flex-col bg-[#0F131A] text-white selection:bg-[#FF8400]/30">
       {/* Top Protected Attribution */}
       <ProtectedAttribution variant="app-top" />
 
