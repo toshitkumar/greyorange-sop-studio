@@ -7,6 +7,7 @@ import SOPEditor from '@/components/SOPEditor';
 import SOPDocumentPreview from '@/components/SOPDocumentPreview';
 import FieldRunnerView from '@/components/FieldRunnerView';
 import ProtectedAttribution from '@/components/ProtectedAttribution';
+import AuthGate from '@/components/AuthGate';
 import {
   downloadSOPAsWord,
   downloadSOPAsHTML,
@@ -34,13 +35,18 @@ import {
   FileCode2,
   ZoomIn,
   ZoomOut,
+  Lock,
 } from 'lucide-react';
 
 const STORAGE_KEY = 'greyorange_sop_studio_docs_v1';
 
 type ViewMode = 'split' | 'editor' | 'preview' | 'runner';
 
-export default function GreyOrangeSOPStudio() {
+export default function GreyOrangeSOPStudioPage() {
+  return <AuthGate>{(onLock) => <GreyOrangeSOPStudio onLock={onLock} />}</AuthGate>;
+}
+
+function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
   const [docs, setDocs] = useState<SOPDocument[]>(SOP_TEMPLATES);
   const [activeId, setActiveId] = useState<string>(SOP_TEMPLATES[0].id);
   const [viewMode, setViewMode] = useState<ViewMode>('split');
@@ -295,6 +301,15 @@ export default function GreyOrangeSOPStudio() {
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print / PDF</span>
+            </button>
+
+            <button
+              onClick={onLock}
+              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-200 text-[11px] font-semibold border border-red-800/70 transition-colors cursor-pointer"
+              title="Lock SOP Studio & Sign Out"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">Lock</span>
             </button>
           </div>
         </div>
