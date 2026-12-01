@@ -76,6 +76,45 @@ export interface RevisionEntry {
 
 export type SkillLevel = 'L1 — New Operator / Beginner' | 'L2 — Certified Technician' | 'L3 — Field Service Engineer';
 
+export type PageSizePreset =
+  | 'A4'
+  | 'A3'
+  | 'A5'
+  | 'Letter'
+  | 'Legal'
+  | 'Tabloid'
+  | 'Widescreen'
+  | 'Custom';
+
+export type PageOrientation = 'portrait' | 'landscape';
+
+export type ImageAlign = 'left' | 'center' | 'right' | 'full';
+
+export interface GuidePageImage {
+  dataUrl: string;
+  caption: string;
+  align: ImageAlign;
+  maxHeightMm: number;
+}
+
+export interface GuideDesignConfig {
+  pageSize: PageSizePreset;
+  orientation: PageOrientation;
+  customWidthMm: number;
+  customHeightMm: number;
+  // Granular Typography Scales (percentage: 70 - 160)
+  titleSizePct: number;
+  headingSizePct: number;
+  bodySizePct: number;
+  // Granular Colors
+  accentColor: string;    // Default GreyOrange #FF8400
+  deepBlueColor: string;  // Default Deep Blue #16263E
+  greyColor: string;      // Default Steel Grey #475569
+  titleColor: string;     // Default #16263E
+  headingColor: string;   // Default #16263E
+  bodyColor: string;      // Default #475569
+}
+
 export interface GuideFAQ {
   id: string;
   question: string;
@@ -93,6 +132,14 @@ export interface UserGuideData {
   stepTips: Record<string, string>;
   faqs: GuideFAQ[];
   supportContact: string;
+  design?: GuideDesignConfig;
+  pageImages?: {
+    cover?: GuidePageImage;
+    chapter1?: GuidePageImage;
+    chapter2?: GuidePageImage;
+    chapter3?: GuidePageImage;
+    chapter4?: GuidePageImage;
+  };
   lastSyncedAt: string;
 }
 

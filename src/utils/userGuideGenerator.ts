@@ -1,4 +1,73 @@
-import { SOPDocument, UserGuideData } from '@/types/sop';
+import { GuideDesignConfig, PageSizePreset, SOPDocument, UserGuideData } from '@/types/sop';
+
+export const PAGE_SIZE_DIMENSIONS_MM: Record<
+  Exclude<PageSizePreset, 'Custom'>,
+  { label: string; width: number; height: number }
+> = {
+  A4: { label: 'A4 Standard (210 × 297 mm)', width: 210, height: 297 },
+  A3: { label: 'A3 Poster / Large (297 × 420 mm)', width: 297, height: 420 },
+  A5: { label: 'A5 Compact Booklet (148 × 210 mm)', width: 148, height: 210 },
+  Letter: { label: 'US Letter (216 × 279 mm)', width: 216, height: 279 },
+  Legal: { label: 'US Legal (216 × 356 mm)', width: 216, height: 356 },
+  Tabloid: { label: 'Tabloid / Ledger (279 × 432 mm)', width: 279, height: 432 },
+  Widescreen: { label: '16:9 Handbook Slide (297 × 167 mm)', width: 297, height: 167 },
+};
+
+export const DEFAULT_GUIDE_DESIGN: GuideDesignConfig = {
+  pageSize: 'A4',
+  orientation: 'portrait',
+  customWidthMm: 210,
+  customHeightMm: 297,
+  titleSizePct: 100,
+  headingSizePct: 100,
+  bodySizePct: 100,
+  accentColor: '#FF8400',
+  deepBlueColor: '#16263E',
+  greyColor: '#475569',
+  titleColor: '#16263E',
+  headingColor: '#16263E',
+  bodyColor: '#475569',
+};
+
+export function resolveGuideDesign(design?: Partial<GuideDesignConfig>): GuideDesignConfig {
+  return {
+    ...DEFAULT_GUIDE_DESIGN,
+    ...(design || {}),
+  };
+}
+
+export function getResolvedPageDimensions(design: GuideDesignConfig): {
+  widthMm: number;
+  heightMm: number;
+  layoutScale: number;
+  isCompact: boolean;
+  isLandscape: boolean;
+} {
+  let w = 210;
+  let h = 297;
+  if (design.pageSize === 'Custom') {
+    w = Math.min(Math.max(Number(design.customWidthMm) || 210, 100), 600);
+    h = Math.min(Math.max(Number(design.customHeightMm) || 297, 100), 800);
+  } else {
+    const preset = PAGE_SIZE_DIMENSIONS_MM[design.pageSize] || PAGE_SIZE_DIMENSIONS_MM.A4;
+    w = preset.width;
+    h = preset.height;
+    if (design.orientation === 'landscape' && w < h) {
+      [w, h] = [h, w];
+    } else if (design.orientation === 'portrait' && design.pageSize !== 'Widescreen' && w > h) {
+      [w, h] = [h, w];
+    }
+  }
+
+  const layoutScale = Math.min(Math.max(w / 210, 0.72), 1.45);
+  return {
+    widthMm: w,
+    heightMm: h,
+    layoutScale,
+    isCompact: w < 175,
+    isLandscape: w > h,
+  };
+}
 
 export function generateUserGuideFromSOP(sop: SOPDocument): UserGuideData {
   const shortTitle = sop.title.includes('—')
@@ -68,6 +137,8 @@ export function generateUserGuideFromSOP(sop: SOPDocument): UserGuideData {
     stepTips,
     faqs,
     supportContact: `${sop.department} • Escalation: ${sop.reviewer} / Site EHS Desk`,
+    design: { ...DEFAULT_GUIDE_DESIGN },
+    pageImages: {},
     lastSyncedAt: new Date().toLocaleString(),
   };
 }
