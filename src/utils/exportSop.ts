@@ -231,6 +231,7 @@ export function buildStandaloneSOPHtml(
       <tr>
         <td style="width:28%; padding:14px; border-right:1px solid #CBD5E1; vertical-align:middle;">
           ${logoHtml}
+          <div style="display:inline-block; margin-top:6px; padding:2px 7px; background:#FFF7ED; border:1px solid #FDBA74; border-left:3px solid #FF8400; font-size:9px; font-weight:800; color:#14181F; letter-spacing:0.4px;">&#9670; ${attribution}</div>
           <div style="font-size:9px; color:#64748B; text-transform:uppercase; letter-spacing:1px; margin-top:6px;">Standard Operating Procedure</div>
         </td>
         <td style="width:44%; padding:14px; border-right:1px solid #CBD5E1; vertical-align:middle;">

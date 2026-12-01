@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import { getVerifiedAttribution } from '@/utils/attributionGuard';
 
-export type AttributionVariant = 'app-top' | 'app-bottom' | 'doc-top' | 'doc-bottom';
+export type AttributionVariant = 'app-top' | 'app-bottom' | 'doc-top' | 'doc-bottom' | 'doc-logo-sub';
 
 interface ProtectedAttributionProps {
   variant: AttributionVariant;
@@ -108,6 +108,34 @@ function getShadowMarkup(variant: AttributionVariant, text: string): string {
         <span><span class="orange">&#9670;</span> ${text}</span>
         <span class="right">ISO 3691-4 / ANSI R15.08 CONTROLLED SOP</span>
       </div>
+    `;
+  }
+
+  if (variant === 'doc-logo-sub') {
+    return `
+      <style>
+        :host { display: block !important; visibility: visible !important; opacity: 1 !important; }
+        .sub {
+          margin-top: 5px;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 2px 7px;
+          background: #FFF7ED;
+          border: 1px solid #FDBA74;
+          border-left: 3px solid #FF8400;
+          border-radius: 2px;
+          font-family: "Segoe UI", Arial, sans-serif;
+          font-size: 9px;
+          font-weight: 800;
+          color: #14181F;
+          letter-spacing: 0.05em;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .dot { width: 5px; height: 5px; border-radius: 999px; background: #FF8400; display: inline-block; }
+      </style>
+      <div class="sub"><span class="dot"></span>${text}</div>
     `;
   }
 

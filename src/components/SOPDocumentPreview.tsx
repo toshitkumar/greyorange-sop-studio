@@ -132,11 +132,14 @@ export default function SOPDocumentPreview({ sop }: SOPDocumentPreviewProps) {
         <div className="grid grid-cols-12">
           {/* Left: Official GreyOrange Brand Logo */}
           <div className="col-span-4 border-r border-slate-300 p-3.5 flex flex-col justify-between bg-white">
-            <img
-              src={getAssetUrl('/brand/greyorange-logo.png')}
-              alt="GreyOrange Logo"
-              className="h-9 w-auto object-contain object-left"
-            />
+            <div>
+              <img
+                src={getAssetUrl('/brand/greyorange-logo.png')}
+                alt="GreyOrange Logo"
+                className="h-9 w-auto object-contain object-left"
+              />
+              <ProtectedAttribution variant="doc-logo-sub" />
+            </div>
             <div className="mt-2 pt-2 border-t border-slate-100">
               <div className="text-[9px] font-bold tracking-[0.18em] uppercase text-slate-500">
                 Standard Operating Procedure
