@@ -65,8 +65,9 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
   const [saveBanner, setSaveBanner] = useState<string>('Synced');
   const [hydrated, setHydrated] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const sopPreviewViewportRef = useRef<HTMLDivElement>(null);
 
-  // Load saved SOPs from localStorage
+  // Load saved SOPs from localStorage + apply initial responsive defaults
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -82,12 +83,33 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
         const n = parseInt(savedFs, 10);
         if (!Number.isNaN(n) && n >= 80 && n <= 135) setFontScale(n);
       }
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        setSidebarOpen(false);
+        setViewMode((prev) => (prev === 'split' ? 'editor' : prev));
+      }
     } catch {
       // Fallback to built-in templates
     } finally {
       setHydrated(true);
     }
   }, []);
+
+  // Auto-fit A4 SOP Preview across Mobile, Tablet, Desktop & TV viewports
+  useEffect(() => {
+    const el = sopPreviewViewportRef.current;
+    if (!el) return;
+    const recalc = () => {
+      const availPx = el.clientWidth - 36;
+      if (availPx <= 120) return;
+      const a4Px = 794; // 210mm at 96dpi
+      const fitted = Math.round((availPx / a4Px) * 100);
+      setPreviewZoom(Math.min(130, Math.max(36, fitted)));
+    };
+    recalc();
+    const ro = new ResizeObserver(recalc);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewMode, sidebarOpen]);
 
   // Auto-save whenever docs change
   useEffect(() => {
@@ -211,12 +233,12 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
       {/* ENTERPRISE TOP COMMAND BAR (Hidden on Print) */}
       {/* ========================================================= */}
       <header className="no-print sticky top-0 z-40 bg-[#14181F] text-white border-b border-slate-800 shadow-md shrink-0">
-        <div className="px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
+        <div className="px-2.5 sm:px-4 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3 max-w-[3840px] mx-auto">
           {/* Left: Sidebar Toggle + Official GreyOrange Logo */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
                 sidebarOpen
                   ? 'bg-[#1F2630] text-slate-200 border-slate-700 hover:text-white hover:bg-slate-800'
                   : 'bg-[#FF8400] text-white border-[#FF8400] hover:bg-[#E06D00] shadow-sm'
@@ -237,15 +259,15 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
               )}
             </button>
 
-            <div className="flex items-center gap-3">
-              <div className="bg-white rounded-md px-2.5 py-1.5 shadow-sm flex items-center">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="bg-white rounded-md px-2 sm:px-2.5 py-1 sm:py-1.5 shadow-sm flex items-center shrink-0">
                 <img
                   src={getAssetUrl('/brand/greyorange-logo.png')}
                   alt="GreyOrange"
-                  className="h-5 sm:h-6 w-auto object-contain"
+                  className="h-4 sm:h-5 lg:h-6 w-auto object-contain"
                 />
               </div>
-              <div className="hidden md:block border-l border-slate-700 pl-3">
+              <div className="hidden xl:block border-l border-slate-700 pl-3">
                 <div className="text-xs font-extrabold tracking-[0.14em] uppercase text-white flex items-center gap-1.5">
                   SOP Studio
                   <span className="px-1.5 py-0.5 rounded bg-[#FF8400]/20 text-[#FF8400] text-[9px] font-mono">
@@ -253,7 +275,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                   </span>
                 </div>
                 <div className="text-[10px] text-slate-400">
-                  AMR & Industrial Robotics Documentation
+                  AMR &amp; Industrial Robotics Documentation
                 </div>
               </div>
             </div>
@@ -277,7 +299,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
               <button
                 key={mode.id}
                 onClick={() => setViewMode(mode.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   viewMode === mode.id
                     ? 'bg-[#FF8400] text-white shadow-sm'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
@@ -290,8 +312,8 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
           </div>
 
           {/* Right: Export & Print Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <span className="hidden xl:inline-flex items-center gap-1 text-[10.5px] text-emerald-400 font-medium mr-1">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <span className="hidden 2xl:inline-flex items-center gap-1 text-[10.5px] text-emerald-400 font-medium mr-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
               {saveBanner}
             </span>
@@ -305,7 +327,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
             />
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition-colors cursor-pointer"
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition-colors cursor-pointer"
               title="Import SOP JSON"
             >
               <Upload className="w-3.5 h-3.5" />
@@ -314,7 +336,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
 
             <button
               onClick={() => downloadSOPAsJSON(activeDoc)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition-colors cursor-pointer"
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition-colors cursor-pointer"
               title="Export SOP JSON Backup"
             >
               <Download className="w-3.5 h-3.5" />
@@ -327,7 +349,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                   ? downloadUserGuideAsHTML(activeDoc, activeGuide, fontScale)
                   : downloadSOPAsHTML(activeDoc, undefined, fontScale)
               }
-              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition-colors cursor-pointer"
               title={
                 viewMode === 'guide'
                   ? 'Download Standalone User Guide HTML'
@@ -335,7 +357,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
               }
             >
               <FileCode2 className="w-3.5 h-3.5 text-sky-400" />
-              <span>HTML</span>
+              <span className="hidden lg:inline">HTML</span>
             </button>
 
             <button
@@ -344,7 +366,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                   ? downloadUserGuideAsWord(activeDoc, activeGuide, fontScale)
                   : downloadSOPAsWord(activeDoc, undefined, fontScale)
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-white text-[11px] font-semibold border border-slate-600 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-[#1F2630] hover:bg-slate-700 text-white text-[11px] font-semibold border border-slate-600 transition-colors cursor-pointer"
               title={
                 viewMode === 'guide'
                   ? 'Export Editable User Guide Word (.doc)'
@@ -352,12 +374,12 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
               }
             >
               <FileText className="w-3.5 h-3.5 text-[#FF8400]" />
-              <span>Word</span>
+              <span className="hidden sm:inline">Word</span>
             </button>
 
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FF8400] hover:bg-[#E06D00] text-white text-[11px] font-bold shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg bg-[#FF8400] hover:bg-[#E06D00] text-white text-[11px] font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               title={
                 viewMode === 'guide'
                   ? 'Print or Save User Guide as A4 PDF'
@@ -365,12 +387,12 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
               }
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>{viewMode === 'guide' ? 'Guide PDF' : 'Print / PDF'}</span>
+              <span>{viewMode === 'guide' ? 'PDF' : 'Print / PDF'}</span>
             </button>
 
             <button
               onClick={onLock}
-              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-200 text-[11px] font-semibold border border-red-800/70 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-200 text-[11px] font-semibold border border-red-800/70 transition-colors cursor-pointer"
               title="Lock SOP Studio & Sign Out"
             >
               <Lock className="w-3.5 h-3.5" />
@@ -379,22 +401,21 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
           </div>
         </div>
 
-        {/* Mobile View Mode Bar */}
-        <div className="flex lg:hidden border-t border-slate-800 px-3 py-1.5 gap-1 overflow-x-auto bg-[#1A2029]">
+        {/* Mobile & Tablet View Mode Bar (< lg) */}
+        <div className="grid grid-cols-4 lg:hidden border-t border-slate-800 px-2 py-1.5 gap-1 bg-[#1A2029]">
           {(
             [
-              { id: 'split', label: 'Split' },
-              { id: 'editor', label: 'Editor' },
+              { id: 'editor', label: 'SOP Editor' },
               { id: 'preview', label: 'A4 Preview' },
               { id: 'guide', label: 'User Guide' },
-              { id: 'runner', label: 'Field Checklist' },
+              { id: 'runner', label: 'Checklist' },
             ] as const
           ).map((m) => (
             <button
               key={m.id}
               onClick={() => setViewMode(m.id)}
-              className={`px-3 py-1 rounded text-[11px] font-semibold whitespace-nowrap ${
-                viewMode === m.id ? 'bg-[#FF8400] text-white' : 'text-slate-300'
+              className={`px-2 py-1.5 rounded-md text-[11px] font-semibold whitespace-nowrap text-center cursor-pointer transition-colors ${
+                viewMode === m.id ? 'bg-[#FF8400] text-white shadow-xs' : 'text-slate-300 hover:bg-slate-800'
               }`}
             >
               {m.label}
@@ -406,10 +427,25 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
       {/* ========================================================= */}
       {/* MAIN STUDIO BODY (Hidden on Print — Dedicated Print Container below) */}
       {/* ========================================================= */}
-      <div className="no-print flex-1 flex overflow-hidden min-h-0">
-        {/* LEFT SIDEBAR: SOP LIBRARY & ROBOT TEMPLATES */}
-        {sidebarOpen && (
-          <aside className="w-72 xl:w-80 bg-[#1B212B] text-slate-200 flex flex-col border-r border-slate-800 shrink-0">
+      <div className="no-print relative flex-1 flex overflow-hidden min-h-0">
+        {/* Mobile & Tablet Backdrop when Slide-Over SOP Drawer is Open */}
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className={`fixed inset-0 bg-black/55 backdrop-blur-[1px] z-40 lg:hidden transition-opacity duration-300 ${
+            sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
+          aria-hidden="true"
+        />
+
+        {/* LEFT SIDEBAR: SMOOTH SLIDING SOP LIBRARY (Mobile/Tablet Drawer + Desktop/TV Slide) */}
+        <aside
+          className={`sidebar-slide fixed inset-y-0 left-0 z-50 w-[85vw] max-w-[320px] lg:static lg:z-auto lg:max-w-none bg-[#1B212B] text-slate-200 flex flex-col border-slate-800 overflow-hidden shrink-0 ${
+            sidebarOpen
+              ? 'translate-x-0 opacity-100 border-r lg:w-72 xl:w-80 2xl:w-[340px] 3xl:w-[380px]'
+              : '-translate-x-full opacity-0 border-r-0 pointer-events-none lg:w-0'
+          }`}
+        >
+          <div className="w-[85vw] max-w-[320px] lg:w-72 xl:w-80 2xl:w-[340px] 3xl:w-[380px] flex flex-col h-full shrink-0">
             <div className="p-3.5 border-b border-slate-800 space-y-2.5">
               <button
                 onClick={handleCreateNew}
@@ -454,7 +490,12 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                 return (
                   <div
                     key={doc.id}
-                    onClick={() => setActiveId(doc.id)}
+                    onClick={() => {
+                      setActiveId(doc.id);
+                      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                        setSidebarOpen(false);
+                      }
+                    }}
                     className={`group rounded-lg p-2.5 border transition-all cursor-pointer ${
                       isActive
                         ? 'bg-[#262F3D] border-[#FF8400] shadow-sm'
@@ -530,11 +571,11 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                 Reset
               </button>
             </div>
-          </aside>
-        )}
+          </div>
+        </aside>
 
         {/* MAIN WORKSPACE PANELS */}
-        <main className="flex-1 flex overflow-hidden">
+        <main className="flex-1 flex overflow-hidden min-w-0">
           {viewMode === 'runner' ? (
             <div className="flex-1 overflow-y-auto bg-[#EEF1F6]">
               <FieldRunnerView key={activeDoc.id} sop={activeDoc} />
@@ -556,8 +597,8 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                 <div
                   className={
                     viewMode === 'split'
-                      ? 'w-full lg:w-[46%] xl:w-[44%] h-full overflow-hidden'
-                      : 'w-full max-w-4xl mx-auto h-full overflow-hidden shadow-sm'
+                      ? 'w-full lg:w-[45%] xl:w-[43%] 2xl:w-[40%] 3xl:w-[36%] h-full overflow-hidden'
+                      : 'w-full max-w-4xl 3xl:max-w-6xl mx-auto h-full overflow-hidden shadow-sm'
                   }
                 >
                   <SOPEditor sop={activeDoc} onChange={handleUpdateActiveDoc} />
@@ -568,18 +609,20 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
               {(viewMode === 'split' || viewMode === 'preview') && (
                 <div
                   className={`${
-                    viewMode === 'split' ? 'hidden lg:flex lg:w-[54%] xl:w-[56%]' : 'flex w-full'
+                    viewMode === 'split'
+                      ? 'hidden lg:flex lg:w-[55%] xl:w-[57%] 2xl:w-[60%] 3xl:w-[64%]'
+                      : 'flex w-full'
                   } flex-col h-full bg-[#DCE2EC] overflow-hidden`}
                 >
                   {/* Preview Font Size & Zoom Bar */}
-                  <div className="h-10 bg-[#E6EBF3] border-b border-slate-300 px-4 flex items-center justify-between gap-2 text-xs shrink-0">
-                    <div className="flex items-center gap-2 text-slate-600 truncate">
+                  <div className="min-h-10 py-1 bg-[#E6EBF3] border-b border-slate-300 px-2.5 sm:px-4 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+                    <div className="flex items-center gap-2 text-slate-600 truncate min-w-0">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                       <span className="font-semibold text-[11px] truncate">
                         Live ISO A4 Preview — {activeDoc.docNumber}
                       </span>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                       {/* Document Font Size Control */}
                       <div
                         className="flex items-center gap-1 bg-white border border-slate-300 rounded px-1.5 py-0.5"
@@ -610,9 +653,9 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                       </div>
 
                       {/* Page Zoom Control */}
-                      <div className="flex items-center gap-1 border-l border-slate-300 pl-2.5">
+                      <div className="flex items-center gap-1 border-l border-slate-300 pl-2 sm:pl-2.5">
                         <button
-                          onClick={() => setPreviewZoom((z) => Math.max(55, z - 10))}
+                          onClick={() => setPreviewZoom((z) => Math.max(35, z - 10))}
                           className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
                           title="Zoom Out"
                         >
@@ -622,7 +665,7 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                           {previewZoom}%
                         </span>
                         <button
-                          onClick={() => setPreviewZoom((z) => Math.min(115, z + 10))}
+                          onClick={() => setPreviewZoom((z) => Math.min(150, z + 10))}
                           className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
                           title="Zoom In"
                         >
@@ -632,9 +675,10 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
                     </div>
                   </div>
 
-                  {/* Scrollable Scaled A4 Viewport */}
-                  <div className="flex-1 overflow-auto p-4 sm:p-6 flex justify-center items-start">
+                  {/* Scrollable Scaled A4 Viewport (Auto-fits Mobile, Tablet, Desktop & TV) */}
+                  <div ref={sopPreviewViewportRef} className="flex-1 overflow-auto p-3 sm:p-5 lg:p-6">
                     <div
+                      className="mx-auto"
                       style={{
                         width: `calc(210mm * ${previewZoom / 100})`,
                       }}

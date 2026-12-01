@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @theme {
+  --breakpoint-3xl: 120rem; /* 1920px+ (Full HD / TV) */
+  --breakpoint-tv: 155rem;  /* 2480px+ (Large TV / 4K Wall Display) */
   --color-go-orange: #FF8400;
   --color-go-orange-dark: #E06D00;
   --color-go-orange-light: #FFF4E6;
@@ -24,6 +26,28 @@ body {
   color: #14181F;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* TV / 4K Large Screen Comfortable UI Scaling */
+@media (min-width: 1920px) {
+  html {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 2560px) {
+  html {
+    font-size: 19px;
+  }
+}
+
+/* Smooth Sidebar Slide Physics */
+.sidebar-slide {
+  transition:
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
+  will-change: width, transform, opacity;
 }
 
 /* Custom sleek engineering scrollbars */

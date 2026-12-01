@@ -200,11 +200,22 @@ export default function UserGuideStudio({
     })),
   ];
 
-  // Auto-fit preview zoom whenever paper width changes (A4 -> A3 -> A5 -> Custom)
+  // Auto-fit preview zoom dynamically across Mobile, Tablet, Desktop & TV viewports and paper sizes
   useEffect(() => {
-    const ideal = Math.min(82, Math.max(42, Math.round((210 / dims.widthMm) * 68)));
-    setZoom(ideal);
-  }, [dims.widthMm]);
+    const el = previewContainerRef.current;
+    if (!el) return;
+    const recalc = () => {
+      const availPx = el.clientWidth - 36;
+      if (availPx <= 120) return;
+      const paperPx = (dims.widthMm / 25.4) * 96;
+      const fitted = Math.round((availPx / paperPx) * 100);
+      setZoom(Math.min(135, Math.max(32, fitted)));
+    };
+    recalc();
+    const ro = new ResizeObserver(recalc);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [dims.widthMm, editorOpen, mobilePane]);
 
   const scrollPreviewToPage = (page: GuidePageKey) => {
     const el = previewContainerRef.current?.querySelector(`#guide-page-${page}`);
@@ -705,7 +716,7 @@ export default function UserGuideStudio({
       <div
         className={`${
           mobilePane === 'edit' ? 'flex' : 'hidden lg:flex'
-        } w-full lg:w-[45%] xl:w-[43%] bg-white border-r border-slate-200 flex-col h-full overflow-hidden`}
+        } w-full lg:w-[44%] xl:w-[42%] 2xl:w-[39%] 3xl:w-[35%] bg-white border-r border-slate-200 flex-col h-full overflow-hidden`}
       >
         {/* Top Header */}
         <div className="px-3.5 py-2.5 bg-[#14181F] text-white flex items-center justify-between gap-2 shrink-0">
@@ -1897,11 +1908,11 @@ export default function UserGuideStudio({
           !editorOpen
             ? 'flex w-full'
             : mobilePane === 'preview'
-            ? 'flex w-full lg:w-[55%] xl:w-[57%]'
-            : 'hidden lg:flex lg:w-[55%] xl:w-[57%]'
+            ? 'flex w-full lg:w-[56%] xl:w-[58%] 2xl:w-[61%] 3xl:w-[65%]'
+            : 'hidden lg:flex lg:w-[56%] xl:w-[58%] 2xl:w-[61%] 3xl:w-[65%]'
         } flex-col h-full bg-[#DCE2EC] overflow-hidden`}
       >
-        <div className="h-11 bg-[#E6EBF3] border-b border-slate-300 px-3 flex items-center justify-between gap-2 text-xs shrink-0">
+        <div className="min-h-11 py-1.5 bg-[#E6EBF3] border-b border-slate-300 px-2.5 sm:px-3 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex items-center gap-2 text-slate-700 font-semibold text-[11px] truncate">
             <button
               type="button"
@@ -1963,7 +1974,7 @@ export default function UserGuideStudio({
             <button
               type="button"
               onClick={() => downloadUserGuideAsHTML(sop, guide, fontScale)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[10.5px] font-semibold cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[10.5px] font-semibold cursor-pointer"
               title="Download User Guide HTML"
             >
               <FileCode2 className="w-3.5 h-3.5 text-sky-600" />
@@ -1972,7 +1983,7 @@ export default function UserGuideStudio({
             <button
               type="button"
               onClick={() => downloadUserGuideAsWord(sop, guide, fontScale)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[10.5px] font-semibold cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-[10.5px] font-semibold cursor-pointer"
               title="Download User Guide Word (.doc)"
             >
               <FileText className="w-3.5 h-3.5 text-[#FF8400]" />
@@ -1991,7 +2002,7 @@ export default function UserGuideStudio({
             <div className="flex items-center gap-1 ml-1 pl-2 border-l border-slate-300">
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.max(40, z - 10))}
+                onClick={() => setZoom((z) => Math.max(30, z - 10))}
                 className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
@@ -2001,7 +2012,7 @@ export default function UserGuideStudio({
               </span>
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.min(115, z + 10))}
+                onClick={() => setZoom((z) => Math.min(150, z + 10))}
                 className="p-1 rounded hover:bg-slate-200 text-slate-600 cursor-pointer"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
