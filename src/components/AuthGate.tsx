@@ -34,6 +34,54 @@ export default function AuthGate({ children }: AuthGateProps) {
     setCheckedSession(true);
   }, []);
 
+  // Anti-inspection guard: block F12 / DevTools / View-Source shortcuts + contextmenu,
+  // and immediately log out the active workspace session if an inspect shortcut is triggered.
+  useEffect(() => {
+    const lockFromSecurity = (reason: string) => {
+      clearAuthorizedSession();
+      setUnlocked(false);
+      setUsername('');
+      setPassword('');
+      setError(reason);
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const key = (e.key || '').toUpperCase();
+      const isF12 = e.key === 'F12' || e.keyCode === 123;
+      const isCtrlShiftInspect =
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        (key === 'I' || key === 'J' || key === 'C' || key === 'K');
+      const isMacAltInspect =
+        e.metaKey && e.altKey && (key === 'I' || key === 'J' || key === 'C' || key === 'U');
+      const isViewSource = (e.ctrlKey || e.metaKey) && !e.shiftKey && key === 'U';
+
+      if (isF12 || isCtrlShiftInspect || isMacAltInspect || isViewSource) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (hasAuthorizedSession()) {
+          lockFromSecurity(
+            'Security Policy: Developer inspection shortcut blocked — session automatically locked.'
+          );
+        } else {
+          setError('Developer inspection shortcuts are disabled on this protected portal.');
+        }
+      }
+    };
+
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('contextmenu', handleContextMenu, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('contextmenu', handleContextMenu, true);
+    };
+  }, []);
+
   useEffect(() => {
     if (!lockoutUntil) return;
     const tick = () => {

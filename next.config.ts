@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   output: 'export',
   basePath,
   assetPrefix: basePath ? `${basePath}/` : undefined,
+  productionBrowserSourceMaps: false,
+  poweredByHeader: false,
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production',
+  },
   images: {
     unoptimized: true,
   },
