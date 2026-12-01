@@ -414,61 +414,68 @@ export function buildStandaloneUserGuideHtml(
 ): string {
   const attribution = escapeHtml(getVerifiedAttribution());
   const logoHtml = logoDataUrl
-    ? `<img src="${logoDataUrl}" alt="GreyOrange" style="height:34px; width:auto; display:block;" />`
-    : `<div style="font-size:22px; font-weight:800;"><span style="color:#6B7280;">Grey</span><span style="color:#FF8400;">Orange</span></div>`;
+    ? `<img src="${logoDataUrl}" alt="GreyOrange" style="height:36px; width:auto; display:block;" />`
+    : `<div style="font-size:22px; font-weight:800;"><span style="color:#64748B;">Grey</span><span style="color:#FF8400;">Orange</span></div>`;
 
   const ppeChips = sop.requiredPPE
     .map((id) => {
       const p = PPE_CATALOG[id];
       return p
-        ? `<span style="display:inline-block; margin:0 6px 6px 0; padding:4px 9px; background:#FFF7ED; border:1px solid #FDBA74; border-radius:4px; font-size:10.5px; font-weight:700; color:#14181F;">&#10003; ${escapeHtml(p.label)} (${escapeHtml(p.code)})</span>`
+        ? `<span style="display:inline-block; margin:0 6px 6px 0; padding:4px 9px; background:#16263E; border-radius:4px; font-size:10px; font-weight:700; color:#FFFFFF;">&#10003; ${escapeHtml(p.label)} <span style="color:#FF8400;">(${escapeHtml(p.code)})</span></span>`
         : '';
     })
     .join('');
 
   const dosList = guide.dos
-    .map((d) => `<li style="margin-bottom:5px; color:#14532D;">${escapeHtml(d)}</li>`)
+    .map((d) => `<li style="margin-bottom:5px; color:#334155;">${escapeHtml(d)}</li>`)
     .join('');
   const dontsList = guide.donts
-    .map((d) => `<li style="margin-bottom:5px; color:#7F1D1D;">${escapeHtml(d)}</li>`)
+    .map((d) => `<li style="margin-bottom:5px; color:#334155;">${escapeHtml(d)}</li>`)
     .join('');
 
   const walkthroughHtml = sop.steps
     .map((step, i) => {
       const tip = guide.stepTips[step.id];
       return `
-        <div style="border:1px solid #DDE3EC; border-radius:6px; padding:12px; margin-bottom:10px; background:#FFFFFF;">
-          <div style="font-size:9.5px; font-weight:800; color:#FF8400; text-transform:uppercase; letter-spacing:0.7px;">
-            STEP ${String(i + 1).padStart(2, '0')} &bull; ${escapeHtml(step.phase)} (${escapeHtml(step.duration)})
-          </div>
-          <div style="font-size:13.5px; font-weight:800; color:#14181F; margin:3px 0 6px 0;">${escapeHtml(step.title)}</div>
-          <div style="font-size:11.5px; color:#334155; line-height:1.55; margin-bottom:8px;">${escapeHtml(step.instruction).replace(/\n/g, '<br/>')}</div>
-          ${
-            step.expectedOutcome
-              ? `<div style="background:#F0FDF4; border-left:3px solid #16A34A; padding:6px 10px; font-size:10.5px; color:#14532D; margin-bottom:6px;"><strong>How to Know It Worked:</strong> ${escapeHtml(step.expectedOutcome)}</div>`
-              : ''
-          }
-          ${
-            tip
-              ? `<div style="background:#FFFBEB; border-left:3px solid #F59E0B; padding:6px 10px; font-size:10.5px; color:#78350F;"><strong>Operator Pro Tip:</strong> ${escapeHtml(tip)}</div>`
-              : ''
-          }
-          ${
-            step.imageDataUrl
-              ? `<div style="margin-top:8px;"><img src="${step.imageDataUrl}" style="max-width:340px; max-height:200px; border:1px solid #CBD5E1;" /><div style="font-size:9.5px; color:#64748B; font-style:italic; margin-top:2px;">${escapeHtml(step.imageCaption || step.title)}</div></div>`
-              : ''
-          }
-        </div>
+        <tr>
+          <td style="width:15%; background:#FF8400; color:#FFFFFF; text-align:center; vertical-align:middle; padding:12px 8px; border-bottom:1px solid #E2E8F0;">
+            <div style="font-size:22px; font-weight:900; font-family:monospace;">${String(i + 1).padStart(2, '0')}</div>
+            <div style="font-size:9px; font-weight:700; text-transform:uppercase; margin-top:3px;">${escapeHtml(step.duration)}</div>
+          </td>
+          <td style="width:85%; background:#FFFFFF; padding:12px 14px; border-bottom:1px solid #E2E8F0; vertical-align:top;">
+            <div style="font-size:9px; font-weight:800; color:#64748B; text-transform:uppercase; letter-spacing:0.8px;">${escapeHtml(step.phase)}</div>
+            <div style="font-size:13px; font-weight:800; color:#16263E; margin:3px 0 5px 0;">${escapeHtml(step.title)}</div>
+            <div style="font-size:11px; color:#475569; line-height:1.5; margin-bottom:7px;">${escapeHtml(step.instruction).replace(/\n/g, '<br/>')}</div>
+            ${
+              step.expectedOutcome
+                ? `<div style="background:#F8FAFC; border-left:3px solid #16A34A; padding:5px 9px; font-size:10px; color:#1E293B; margin-bottom:5px;"><strong style="color:#166534;">Verified When:</strong> ${escapeHtml(step.expectedOutcome)}</div>`
+                : ''
+            }
+            ${
+              tip
+                ? `<div style="background:#FFF7ED; border-left:3px solid #FF8400; padding:5px 9px; font-size:10px; color:#1E293B;"><strong style="color:#16263E;">Pro Tip:</strong> ${escapeHtml(tip)}</div>`
+                : ''
+            }
+            ${
+              step.imageDataUrl
+                ? `<div style="margin-top:8px;"><img src="${step.imageDataUrl}" style="max-width:340px; max-height:180px; border:1px solid #CBD5E1;" /></div>`
+                : ''
+            }
+          </td>
+        </tr>
       `;
     })
     .join('');
 
   const faqsHtml = guide.faqs
     .map(
-      (f) => `
-      <div style="border:1px solid #E2E8F0; border-radius:6px; padding:10px 12px; margin-bottom:8px; background:#F8FAFC;">
-        <div style="font-size:11.5px; font-weight:800; color:#14181F; margin-bottom:3px;">Q: ${escapeHtml(f.question)}</div>
-        <div style="font-size:11px; color:#334155; line-height:1.45;"><strong>A:</strong> ${escapeHtml(f.answer)}</div>
+      (f, idx) => `
+      <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-left:4px solid #16263E; padding:10px 12px; margin-bottom:8px;">
+        <div style="font-size:11.5px; font-weight:800; color:#16263E; margin-bottom:3px;">
+          <span style="background:#FF8400; color:#FFFFFF; font-family:monospace; font-size:9.5px; padding:1px 5px; margin-right:6px;">Q${idx + 1}</span>
+          ${escapeHtml(f.question)}
+        </div>
+        <div style="font-size:10.5px; color:#475569; line-height:1.45; padding-left:28px;">${escapeHtml(f.answer)}</div>
       </div>
     `
     )
@@ -480,74 +487,124 @@ export function buildStandaloneUserGuideHtml(
   <meta charset="UTF-8" />
   <title>${escapeHtml(guide.guideTitle)} (${escapeHtml(sop.docNumber)})</title>
   <style>
-    @page { size: A4; margin: 14mm; }
-    body { font-family: 'Segoe UI', Arial, sans-serif; color: #14181F; margin: 0; padding: 24px; background: #FFFFFF; font-size: 12px; line-height: 1.5; }
-    .sec { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; color: #14181F; border-bottom: 2px solid #FF8400; padding-bottom: 4px; margin: 18px 0 10px 0; }
+    @page { size: A4; margin: 10mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #16263E; margin: 0; padding: 18px; background: #FFFFFF; font-size: 12px; line-height: 1.5; }
     table { border-collapse: collapse; width: 100%; }
   </style>
 </head>
 <body>
-  <div style="background:#14181F; color:#FFFFFF; padding:6px 12px; margin-bottom:10px; font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase;">
+  <div style="background:#16263E; color:#FFFFFF; padding:6px 12px; margin-bottom:8px; font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase;">
     <span style="color:#FF8400;">&#9670;</span> ${attribution} &nbsp;|&nbsp; <span style="color:#CBD5E1; font-weight:600;">OPERATOR USER GUIDE &bull; REF ${escapeHtml(sop.docNumber)}</span>
   </div>
 
-  <div style="border:1px solid #CBD5E1; border-top:5px solid #FF8400; padding:16px; background:#F8FAFC; margin-bottom:16px;">
-    <table>
-      <tr>
-        <td style="width:32%; vertical-align:top; padding-right:14px;">
-          ${logoHtml}
-          <div style="display:inline-block; margin-top:6px; padding:2px 7px; background:#FFF7ED; border:1px solid #FDBA74; border-left:3px solid #FF8400; font-size:9px; font-weight:800; color:#14181F;">&#9670; ${attribution}</div>
-          <div style="font-size:9.5px; color:#64748B; margin-top:6px;">Ref SOP: <strong>${escapeHtml(sop.docNumber)}</strong> (${escapeHtml(sop.revision)})</div>
-        </td>
-        <td style="width:68%; vertical-align:top;">
-          <div style="font-size:10px; font-weight:800; color:#FF8400; text-transform:uppercase; letter-spacing:0.9px;">USER GUIDE &amp; TRAINING HANDBOOK</div>
-          <div style="font-size:18px; font-weight:800; color:#14181F; margin:3px 0;">${escapeHtml(guide.guideTitle)}</div>
-          <div style="font-size:11px; color:#475569;">${escapeHtml(guide.tagline)}</div>
-          <div style="margin-top:8px; font-size:10px; color:#334155;">
-            <strong>Skill Level:</strong> ${escapeHtml(guide.skillLevel)} &nbsp;|&nbsp;
-            <strong>Est. Time:</strong> ${escapeHtml(sop.estimatedDuration)} &nbsp;|&nbsp;
-            <strong>Audience:</strong> ${escapeHtml(guide.audience)}
-          </div>
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-left:4px solid #14181F; padding:12px 14px; margin-bottom:14px;">
-    <strong style="color:#14181F;">About This User Guide:</strong>
-    <p style="margin:4px 0 0 0; color:#334155;">${escapeHtml(guide.welcomeNote)}</p>
-  </div>
-
-  <div class="sec">1. Before You Begin — Quick-Start Gear &amp; Tools</div>
-  ${ppeChips ? `<div style="margin-bottom:8px;">${ppeChips}</div>` : ''}
-  <ul style="margin:4px 0 12px 18px; padding:0; font-size:11px; color:#334155;">
-    ${sop.prerequisites.map((p) => `<li style="margin-bottom:3px;"><strong>${escapeHtml(p.item)}:</strong> ${escapeHtml(p.spec)}</li>`).join('')}
-  </ul>
-
-  <div class="sec">2. Golden Safety Rules — Do&apos;s &amp; Don&apos;ts</div>
-  <table style="margin-bottom:14px;">
+  <!-- COVER BLOCK -->
+  <table style="border:1px solid #CBD5E1; margin-bottom:18px;">
     <tr>
-      <td style="width:50%; vertical-align:top; padding:10px; background:#F0FDF4; border:1px solid #BBF7D0;">
-        <div style="font-size:11px; font-weight:800; color:#15803D; text-transform:uppercase; margin-bottom:6px;">&#10003; ALWAYS DO</div>
-        <ul style="margin:0 0 0 16px; padding:0; font-size:10.5px;">${dosList}</ul>
+      <td style="width:84%; padding:22px; vertical-align:top;">
+        ${logoHtml}
+        <div style="display:inline-block; margin-top:6px; padding:2px 7px; background:#FFF7ED; border:1px solid #FDBA74; border-left:3px solid #FF8400; font-size:9px; font-weight:800; color:#16263E;">&#9670; ${attribution}</div>
+        <div style="margin-top:18px; font-size:10px; font-weight:800; letter-spacing:2px; color:#64748B; text-transform:uppercase;">${escapeHtml(sop.robotCategory)}</div>
+        <div style="font-size:38px; font-weight:900; color:#FF8400; line-height:1; margin-top:4px;">OPERATOR</div>
+        <div style="font-size:36px; font-weight:900; color:#16263E; line-height:1.05;">User Guide</div>
+        <div style="font-size:16px; font-weight:800; color:#16263E; margin-top:10px;">${escapeHtml(guide.guideTitle)}</div>
+        <div style="font-size:11px; color:#64748B; margin-top:4px;">${escapeHtml(guide.tagline)}</div>
       </td>
-      <td style="width:50%; vertical-align:top; padding:10px; background:#FEF2F2; border:1px solid #FECACA;">
-        <div style="font-size:11px; font-weight:800; color:#B91C1C; text-transform:uppercase; margin-bottom:6px;">&#10007; NEVER DO</div>
-        <ul style="margin:0 0 0 16px; padding:0; font-size:10.5px;">${dontsList}</ul>
+      <td style="width:16%; background:#16263E; color:#FFFFFF; text-align:center; vertical-align:middle; padding:12px;">
+        <div style="font-size:10px; font-family:monospace; color:#FF8400; font-weight:800;">${escapeHtml(sop.docNumber)}</div>
+        <div style="font-size:9px; color:#CBD5E1; margin-top:4px;">${escapeHtml(sop.revision)}</div>
+      </td>
+    </tr>
+    <tr>
+      <td colspan="2" style="background:#FF8400; color:#FFFFFF; padding:14px 22px;">
+        <table style="color:#FFFFFF; font-size:10.5px;">
+          <tr>
+            <td style="width:33%;"><strong>Est. Time:</strong> ${escapeHtml(sop.estimatedDuration)}</td>
+            <td style="width:34%;"><strong>Skill Level:</strong> ${escapeHtml(guide.skillLevel)}</td>
+            <td style="width:33%;"><strong>Safety Class:</strong> ${escapeHtml(sop.classification)}</td>
+          </tr>
+        </table>
       </td>
     </tr>
   </table>
 
-  <div class="sec">3. Visual Step-by-Step Walkthrough</div>
-  ${walkthroughHtml}
+  <!-- CHAPTER 01: OVERVIEW & GEAR -->
+  <table style="border:1px solid #CBD5E1; margin-bottom:16px;">
+    <tr>
+      <td style="width:30%; background:#16263E; color:#FFFFFF; padding:18px; vertical-align:top;">
+        <div style="font-size:44px; font-weight:900; color:#FF8400; line-height:1;">01</div>
+        <div style="font-size:18px; font-weight:800; margin-top:14px; line-height:1.2;">Guide Overview &amp; Preparation</div>
+      </td>
+      <td style="width:2%; background:#FF8400;"></td>
+      <td style="width:68%; padding:0; vertical-align:top;">
+        <div style="padding:16px;">
+          <p style="margin:0 0 10px 0; color:#475569; font-size:11px;">${escapeHtml(guide.welcomeNote)}</p>
+          <div style="font-size:10px; font-weight:800; color:#16263E; text-transform:uppercase; margin-bottom:4px;">Required Tools &amp; Prerequisites</div>
+          <ul style="margin:0 0 8px 16px; padding:0; font-size:10.5px; color:#475569;">
+            ${sop.prerequisites.map((p) => `<li style="margin-bottom:3px;"><strong style="color:#16263E;">${escapeHtml(p.item)}:</strong> ${escapeHtml(p.spec)}</li>`).join('')}
+          </ul>
+        </div>
+        <div style="background:#FF8400; color:#FFFFFF; padding:10px 16px;">
+          <div style="font-size:9.5px; font-weight:800; text-transform:uppercase; margin-bottom:6px;">Mandatory PPE Required</div>
+          ${ppeChips}
+        </div>
+      </td>
+    </tr>
+  </table>
 
-  <div class="sec">4. Frequently Asked Questions &amp; Quick Help</div>
-  ${faqsHtml}
+  <!-- CHAPTER 02: SAFETY & GOLDEN RULES -->
+  <table style="border:1px solid #CBD5E1; margin-bottom:16px;">
+    <tr>
+      <td style="width:30%; background:#16263E; color:#FFFFFF; padding:18px; vertical-align:top;">
+        <div style="font-size:44px; font-weight:900; color:#FF8400; line-height:1;">02</div>
+        <div style="font-size:18px; font-weight:800; margin-top:14px; line-height:1.2;">Safety &amp; Golden Rules</div>
+      </td>
+      <td style="width:70%; padding:0; vertical-align:top;">
+        <div style="background:#FF8400; color:#FFFFFF; padding:10px 16px; font-size:10px;">
+          <strong>Compliance:</strong> ${escapeHtml(sop.applicableStandards.join(' • '))}
+        </div>
+        <table style="padding:12px;">
+          <tr>
+            <td style="width:50%; padding:12px; vertical-align:top; border-right:1px solid #E2E8F0; background:#F8FAFC;">
+              <div style="font-size:10.5px; font-weight:800; color:#15803D; text-transform:uppercase; margin-bottom:6px;">&#10003; ALWAYS DO</div>
+              <ul style="margin:0 0 0 15px; padding:0; font-size:10px;">${dosList}</ul>
+            </td>
+            <td style="width:50%; padding:12px; vertical-align:top; background:#F8FAFC;">
+              <div style="font-size:10.5px; font-weight:800; color:#B91C1C; text-transform:uppercase; margin-bottom:6px;">&#10007; NEVER DO</div>
+              <ul style="margin:0 0 0 15px; padding:0; font-size:10px;">${dontsList}</ul>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
 
-  <div style="margin-top:14px; padding:10px 12px; background:#14181F; color:#E2E8F0; font-size:10.5px;">
-    <strong style="color:#FF8400;">Need Help on the Floor?</strong> ${escapeHtml(guide.supportContact)}
-  </div>
-  <div style="margin-top:8px; background:#FFF7ED; border:1px solid #FDBA74; border-left:4px solid #FF8400; padding:6px 12px; font-size:10px; font-weight:700; color:#14181F;">
+  <!-- CHAPTER 03: STEP-BY-STEP WALKTHROUGH -->
+  <table style="border:1px solid #CBD5E1; margin-bottom:16px;">
+    <tr>
+      <td colspan="2" style="background:#16263E; color:#FFFFFF; padding:12px 16px;">
+        <span style="font-size:22px; font-weight:900; color:#FF8400; margin-right:10px;">03</span>
+        <strong style="font-size:15px;">Step-by-Step Visual Walkthrough</strong>
+      </td>
+    </tr>
+    ${walkthroughHtml}
+  </table>
+
+  <!-- CHAPTER 04: FAQS & SUPPORT -->
+  <table style="border:1px solid #CBD5E1; margin-bottom:12px;">
+    <tr>
+      <td style="width:30%; background:#16263E; color:#FFFFFF; padding:18px; vertical-align:top;">
+        <div style="font-size:44px; font-weight:900; color:#FF8400; line-height:1;">04</div>
+        <div style="font-size:18px; font-weight:800; margin-top:14px; line-height:1.2;">FAQs &amp; Floor Support</div>
+        <div style="margin-top:16px; font-size:10px; color:#CBD5E1;"><strong style="color:#FF8400;">Support:</strong><br/>${escapeHtml(guide.supportContact)}</div>
+      </td>
+      <td style="width:2%; background:#FF8400;"></td>
+      <td style="width:68%; padding:14px; background:#F8FAFC; vertical-align:top;">
+        ${faqsHtml}
+      </td>
+    </tr>
+  </table>
+
+  <div style="margin-top:8px; background:#FFF7ED; border:1px solid #FDBA74; border-left:4px solid #FF8400; padding:6px 12px; font-size:10px; font-weight:700; color:#16263E;">
     <span style="color:#EA580C;">&#9670;</span> ${attribution} &nbsp;|&nbsp; <span style="color:#64748B; font-weight:600;">PROTECTED ATTRIBUTION SEAL</span>
   </div>
 </body>
