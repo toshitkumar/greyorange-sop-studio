@@ -57,6 +57,8 @@ import {
   AlertCircle,
   Eye,
   Edit3,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 
 interface UserGuideStudioProps {
@@ -169,6 +171,7 @@ export default function UserGuideStudio({
   onChangeSop,
 }: UserGuideStudioProps) {
   const [selectedPage, setSelectedPage] = useState<GuidePageKey>('cover');
+  const [editorOpen, setEditorOpen] = useState<boolean>(true);
   const [showStylePanel, setShowStylePanel] = useState<boolean>(false);
   const [mobilePane, setMobilePane] = useState<'edit' | 'preview'>('edit');
   const [expandedStepId, setExpandedStepId] = useState<string | null>(sop.steps[0]?.id || null);
@@ -212,6 +215,7 @@ export default function UserGuideStudio({
 
   const handleSelectPage = (page: GuidePageKey, scroll = true) => {
     setSelectedPage(page);
+    setEditorOpen(true);
     setShowStylePanel(false);
     if (scroll) {
       setTimeout(() => scrollPreviewToPage(page), 50);
@@ -697,13 +701,14 @@ export default function UserGuideStudio({
       {/* ========================================================= */}
       {/* LEFT PANEL: SIMPLE PAGE-BY-PAGE USER GUIDE EDITOR */}
       {/* ========================================================= */}
+      {editorOpen && (
       <div
         className={`${
           mobilePane === 'edit' ? 'flex' : 'hidden lg:flex'
         } w-full lg:w-[45%] xl:w-[43%] bg-white border-r border-slate-200 flex-col h-full overflow-hidden`}
       >
         {/* Top Header */}
-        <div className="px-4 py-2.5 bg-[#14181F] text-white flex items-center justify-between gap-2 shrink-0">
+        <div className="px-3.5 py-2.5 bg-[#14181F] text-white flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <div className="text-xs font-extrabold flex items-center gap-1.5">
               <BookOpen className="w-4 h-4 text-[#FF8400]" />
@@ -718,7 +723,7 @@ export default function UserGuideStudio({
             <button
               type="button"
               onClick={() => setShowStylePanel((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer border ${
+              className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-[10.5px] font-bold transition-colors cursor-pointer border ${
                 showStylePanel
                   ? 'bg-[#FF8400] text-white border-[#FF8400]'
                   : 'bg-[#1F2630] hover:bg-slate-700 text-slate-200 border-slate-700'
@@ -732,11 +737,21 @@ export default function UserGuideStudio({
             <button
               type="button"
               onClick={handleAutoRegenerate}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-[#FF8400] text-slate-200 hover:text-white text-[11px] font-semibold transition-colors cursor-pointer border border-slate-700"
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md bg-slate-800 hover:bg-[#FF8400] text-slate-200 hover:text-white text-[10.5px] font-semibold transition-colors cursor-pointer border border-slate-700"
               title="Auto-sync text, rules & FAQs from SOP (keeps custom pages & images)"
             >
               <Sparkles className="w-3.5 h-3.5" />
               Sync SOP
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setEditorOpen(false)}
+              className="hidden lg:inline-flex items-center gap-1 px-2 py-1.5 rounded-md bg-slate-800 hover:bg-[#FF8400] text-slate-200 hover:text-white text-[10.5px] font-semibold transition-colors cursor-pointer border border-slate-700"
+              title="Hide Editor Panel (Full Preview)"
+            >
+              <PanelLeftClose className="w-3.5 h-3.5" />
+              Hide
             </button>
           </div>
         </div>
@@ -1872,17 +1887,44 @@ export default function UserGuideStudio({
           )}
         </div>
       </div>
+      )}
 
       {/* ========================================================= */}
       {/* RIGHT PANEL: LIVE INTERACTIVE PREVIEW (CLICK ANY PAGE TO EDIT) */}
       {/* ========================================================= */}
       <div
         className={`${
-          mobilePane === 'preview' ? 'flex' : 'hidden lg:flex'
-        } w-full lg:w-[55%] xl:w-[57%] flex-col h-full bg-[#DCE2EC] overflow-hidden`}
+          !editorOpen
+            ? 'flex w-full'
+            : mobilePane === 'preview'
+            ? 'flex w-full lg:w-[55%] xl:w-[57%]'
+            : 'hidden lg:flex lg:w-[55%] xl:w-[57%]'
+        } flex-col h-full bg-[#DCE2EC] overflow-hidden`}
       >
         <div className="h-11 bg-[#E6EBF3] border-b border-slate-300 px-3 flex items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex items-center gap-2 text-slate-700 font-semibold text-[11px] truncate">
+            <button
+              type="button"
+              onClick={() => setEditorOpen((v) => !v)}
+              className={`hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded text-[10.5px] font-bold border transition-colors cursor-pointer shrink-0 ${
+                editorOpen
+                  ? 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                  : 'bg-[#FF8400] hover:bg-[#E06D00] text-white border-[#FF8400] shadow-xs'
+              }`}
+              title={editorOpen ? 'Hide Guide Editor Panel' : 'Show Guide Editor Panel'}
+            >
+              {editorOpen ? (
+                <>
+                  <PanelLeftClose className="w-3.5 h-3.5 text-[#FF8400]" />
+                  Hide Editor
+                </>
+              ) : (
+                <>
+                  <PanelLeftOpen className="w-3.5 h-3.5" />
+                  Show Editor
+                </>
+              )}
+            </button>
             <span className="w-2 h-2 rounded-full bg-[#FF8400] shrink-0" />
             <span className="truncate">
               {design.pageSize} ({dims.widthMm}×{dims.heightMm}mm) • Editing {currentMeta.num}

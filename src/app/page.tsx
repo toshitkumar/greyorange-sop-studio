@@ -216,14 +216,24 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setSidebarOpen((v) => !v)}
-              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-              title={sidebarOpen ? 'Hide SOP Library' : 'Show SOP Library'}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                sidebarOpen
+                  ? 'bg-[#1F2630] text-slate-200 border-slate-700 hover:text-white hover:bg-slate-800'
+                  : 'bg-[#FF8400] text-white border-[#FF8400] hover:bg-[#E06D00] shadow-sm'
+              }`}
+              title={sidebarOpen ? 'Hide SOP Library Sidebar' : 'Show SOP Library Sidebar'}
               aria-label="Toggle SOP Library"
             >
               {sidebarOpen ? (
-                <PanelLeftClose className="w-4 h-4" />
+                <>
+                  <PanelLeftClose className="w-4 h-4" />
+                  <span className="hidden sm:inline">Hide SOPs</span>
+                </>
               ) : (
-                <PanelLeftOpen className="w-4 h-4" />
+                <>
+                  <PanelLeftOpen className="w-4 h-4" />
+                  <span className="hidden sm:inline">Show SOPs</span>
+                </>
               )}
             </button>
 
@@ -423,7 +433,18 @@ function GreyOrangeSOPStudio({ onLock }: { onLock: () => void }) {
 
             <div className="px-3.5 pt-3 pb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <span>SOP Library ({filteredDocs.length})</span>
-              <span className="text-[#FF8400]">ISO 3691-4</span>
+              <div className="flex items-center gap-2">
+                <span className="text-[#FF8400]">ISO 3691-4</span>
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-[#FF8400] text-slate-300 hover:text-white text-[9.5px] font-bold transition-colors cursor-pointer"
+                  title="Hide SOP Library Sidebar"
+                >
+                  <PanelLeftClose className="w-3 h-3" />
+                  Hide
+                </button>
+              </div>
             </div>
 
             {/* SOP Cards List */}
